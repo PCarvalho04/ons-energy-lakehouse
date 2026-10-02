@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Ambiente / segredos
+.env
+
+# Dados (nunca versionar)
+data/
+*.parquet
+*.csv
+*.xlsx
+*.duckdb
+*.duckdb.wal
+
+# Spark / Delta
+spark-warehouse/
+metastore_db/
+derby.log
+_delta_log/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow
+airflow/logs/
+airflow/airflow.db
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+
+# Notas pessoais (nunca versionar)
+privado/
