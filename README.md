@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** planejamento concluído · próximo passo: estrutura do repositório (semana 2 do cronograma)
+> **Status:** exploração dos dados e decisões do MVP concluídas · próximo passo: `docker-compose.yml` com MinIO
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -21,6 +21,7 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 | [docs/03-projeto.md](docs/03-projeto.md) | Especificação técnica: fonte de dados, arquitetura, modelo, qualidade, orquestração, estrutura do repo |
 | [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
 | [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
+| [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização e ingestão |
 
 ## Visão rápida da arquitetura
 

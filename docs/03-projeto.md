@@ -7,7 +7,7 @@
 Construir um **lakehouse de ponta a ponta** com dados públicos do **Operador Nacional do Sistema Elétrico (ONS)**, usando as tecnologias mais pedidas em vagas de Engenharia de Dados Pleno, rodando **localmente a custo zero** (Docker) e com opção de usar **AWS S3** de verdade.
 
 ### Perguntas de negócio que o projeto responde
-1. **Matriz energética:** quanto da energia do Brasil vem de hidro, eólica, solar e térmica — e como isso mudou desde 2023?
+1. **Matriz energética:** quanto da energia do Brasil vem de hidro, eólica, solar e térmica — e como isso mudou desde abr/2024?
 2. **Energia renovável desperdiçada (constrained-off / curtailment):** quanta geração eólica e solar foi cortada, onde (subsistema/UF/usina) e quando?
 3. **Reservatórios × térmicas × custo:** quando o nível dos reservatórios (EAR) cai, a geração térmica sobe e o custo marginal (CMO) aumenta?
 4. **Demanda:** picos de carga, sazonalidade, padrão por dia da semana.
@@ -36,7 +36,7 @@ Temas técnicos, neutros e de interesse público — bons para os posts.
 
 Complementares (opcionais): `geracao-termica-despacho-2`, `intercambio-nacional`, `ena-diario-por-ree...`, `reservatorios` (cadastro), `fator de capacidade eólica/solar`.
 
-**Recorte histórico:** 2023 → presente (backfill), depois incremental.
+**Recorte histórico:** abr/2024 → presente (backfill), depois incremental. Ver D2 em [07-decisoes.md](07-decisoes.md).
 
 > ⚠️ Antes de codar a silver: abrir 1 arquivo de cada conjunto e documentar colunas, tipos, fuso e unidades (MWmed, MWh, %) — portais públicos mudam estrutura.
 
@@ -128,7 +128,7 @@ DAG `ons_lakehouse_daily`:
 check_new_files → ingest_bronze → spark_silver → dbt_run_gold → dbt_test → (notify)
 ```
 - **Incremental:** manifesto com arquivos já ingeridos (nome + ETag/Last-Modified do S3).
-- **Backfill:** parâmetro de período (2023 → hoje) rodando mês a mês.
+- **Backfill:** parâmetro de período (abr/2024 → hoje) rodando mês a mês.
 - **Retries** e alertas simples em falha.
 
 ---
@@ -177,7 +177,7 @@ ons-energy-lakehouse/
 
 - [ ] Repositório público com README claro e diagrama.
 - [ ] `docker compose up` sobe tudo e o pipeline roda de ponta a ponta.
-- [ ] Backfill 2023 → hoje concluído; incremental diário funcionando.
+- [ ] Backfill abr/2024 → hoje concluído; incremental diário funcionando.
 - [ ] Testes de qualidade passando no CI.
 - [ ] 4 dashboards no Metabase respondendo as perguntas de negócio.
 - [ ] Seção **Projects** adicionada nos currículos PT/EN e no LinkedIn.
