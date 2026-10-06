@@ -1,0 +1,11 @@
+[project]
+name = "ons-energy-lakehouse"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.5.6",
+    "ipykernel>=7.4.0",
+    "jupyter>=1.1.1",
+    "pandas>=3.0.6",
+    "pyarrow>=25.0.1",
+]
