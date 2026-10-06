@@ -1390,7 +1390,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ons-energy-datalake"
+name = "ons-energy-lakehouse"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
