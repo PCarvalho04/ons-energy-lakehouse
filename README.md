@@ -20,6 +20,7 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 | [docs/02-pesquisa-mercado.md](docs/02-pesquisa-mercado.md) | Pesquisa das 45 vagas pleno: metodologia, tecnologias mais pedidas e lacunas |
 | [docs/03-projeto.md](docs/03-projeto.md) | Especificação técnica: fonte de dados, arquitetura, modelo, qualidade, orquestração, estrutura do repo |
 | [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
+| [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
 
 ## Visão rápida da arquitetura
 
