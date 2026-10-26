@@ -151,6 +151,45 @@ As decisões de stack (MinIO, PySpark, Delta, dbt-duckdb, Airflow, Metabase) est
 
 ---
 
+## D11 — Geração: dois layouts na fonte, e o zero antigo pode ser "sem medição"
+
+**Data:** 26/10/2026
+
+**Contexto:** o arquivo de geração mudou de layout em mai/2026, e a amostra de set/2026 usada no `06` não mostrava isso.
+
+| | até abr/2026 (`texto`) | desde mai/2026 (`double`) |
+|---|---|---|
+| Tipo de `val_geracao` | texto: `'52.92000000'`, `'0E-8'`, `''` | DOUBLE |
+| "Sem medição" | **zero** (`'0E-8'`) | **nulo** (11,8% das linhas) |
+| Valores negativos | nenhum | 33 |
+
+A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de zeros em abril e tem 94% de nulos em maio; TIPO II-C, 65% de zeros contra 88% de nulos.
+
+**Decisão**
+- A silver lê cada layout à parte (o tipo vem do rodapé do Parquet) e converte o texto para DOUBLE, com `''` virando nulo.
+- O histórico **não** é corrigido: não há como separar um zero real de um "sem medição" antigo.
+- A coluna `_layout_fonte` (`texto` ou `double`) acompanha cada linha. Marts que dependem de "sem medição" (completude, médias por usina Tipo II-B, II-C e III) precisam filtrar ou avisar.
+
+**Alternativa considerada:** transformar em nulo os zeros antigos das modalidades II-B, II-C e III. Descartada porque também apagaria zeros reais, como os de uma solar à noite.
+
+---
+
+## D12 — Chave da geração com `id_ons`, e chave repetida falha em vez de deduplicar
+
+**Data:** 26/10/2026
+
+**Contexto:** a chave `(din_instante, id_estado, nom_usina)` do `06` veio da amostra de set/2026. No histórico, 24 usinas dividem o nome com outra no mesmo estado: complexos híbridos eólica + solar (Serra do Mato/CE, São Basílio/PI, Babilônia/BA, Tacaratu/PE…), hidrelétrica e térmica (Paranapanema/SP, Rondon II/RO) e conjuntos que apareceram com dois `id_ons` em 03/01/2025. A primeira versão da silver usava `dropDuplicates` nessa chave e **apagou 63.264 linhas de usinas reais sem nenhum erro**, escolhendo ao acaso qual das duas ficava.
+
+**Decisão**
+- Chave da geração: `(din_instante, id_estado, nom_usina, id_ons)`. Com ela, não há nenhuma repetição em 15,6 milhões de linhas.
+- Os jobs da silver **não** usam `dropDuplicates(chave)`. A função `garantir_chave_unica` faz o job falhar se a chave se repetir, mostrando exemplos. Se um dia vierem cópias idênticas, a remoção é decidida e documentada nesse momento.
+
+**Por quê:** deduplicar é escolher uma linha e descartar a outra. Se as linhas não são iguais, essa escolha precisa ser de quem conhece o dado, e não de uma função que decide em silêncio.
+
+**Consequência:** a silver da geração bate linha a linha com a bronze (15.602.483).
+
+---
+
 ## Em aberto
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.

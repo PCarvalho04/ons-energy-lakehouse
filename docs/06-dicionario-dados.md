@@ -32,7 +32,8 @@ Pastas parecidas que **não** são as do projeto: `carga_energia_me` (carga mens
 
 ## Geração por usina
 
-- **Chave:** `(din_instante, id_estado, nom_usina)`. `nom_usina` sozinho **não** é único: existem duas "UTE SUZANO" (MS e MA).
+- **Chave:** `(din_instante, id_estado, nom_usina, id_ons)`. Nome **não** identifica usina: existem duas "UTE SUZANO" (MS e MA), e no histórico há híbridos eólica + solar e hidro + térmica com o mesmo nome no mesmo estado (D12 em `07`).
+- **Dois layouts:** até abr/2026 `val_geracao` é texto e "sem medição" vem como zero; desde mai/2026 é DOUBLE e "sem medição" vem como nulo (D11 em `07`).
 - **Completude:** 24 linhas por usina × dia, sem buracos.
 - **Linhas no mês:** 519.840 (722 usinas × 720 horas).
 

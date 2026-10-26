@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze (MVP) e silver da carga em Delta · próximo passo: silver de geração e constrained-off
+> **Status:** ingestão incremental → bronze (MVP) e silver de carga e geração em Delta · próximo passo: silver do constrained-off eólico
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -32,6 +32,7 @@ uv sync                       # dependências Python (precisa de Java 17 para o 
 
 uv run python ingestion/ingest.py           # ONS → bronze (só o que é novo ou mudou)
 uv run python spark/jobs/silver_carga.py    # bronze → silver (Delta)
+uv run python spark/jobs/silver_geracao.py
 ```
 
 Console do MinIO: http://localhost:9001 (usuário e senha do `.env`).
