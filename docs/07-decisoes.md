@@ -119,6 +119,38 @@ As decisões de stack (MinIO, PySpark, Delta, dbt-duckdb, Airflow, Metabase) est
 
 ---
 
+## D9 — Imagem do MinIO: `pgsty/minio` (comunidade)
+
+**Data:** 26/10/2026
+
+**Decisão:** o storage local continua sendo o MinIO, mas com a imagem da comunidade `pgsty/minio` (e `pgsty/mc` para criar os buckets), com a versão fixada no `docker-compose.yml`.
+
+**Contexto:** o MinIO parou de publicar imagens em out/2025, e `minio/minio` e `minio/mc` saíram do Docker Hub em set/2026. A cópia no quay.io está congelada e exige login.
+
+**Alternativas consideradas**
+- SeaweedFS ou Garage: projetos ativos e compatíveis com S3, mas exigiriam revisar a arquitetura e os docs.
+- AWS S3 direto: real, mas quebra a premissa de custo zero e de rodar tudo localmente.
+
+**Por quê:** é só trocar o nome da imagem, então o resto da arquitetura (API S3, console, `mc`) não muda e o cronograma não atrasa. O código só conversa com a API S3 (boto3, s3a, DuckDB), então trocar de storage depois custa pouco.
+
+**Plano B:** se a `pgsty/minio` parar de ser mantida, migrar para o SeaweedFS.
+
+---
+
+## D10 — Spark com sessão em UTC para ler os instantes do ONS
+
+**Data:** 26/10/2026
+
+**Decisão:** os jobs Spark rodam com `spark.sql.session.timeZone = UTC`. Os instantes continuam sendo tratados como horário de Brasília (D7). Esta decisão só garante que o Spark não converta o valor gravado.
+
+**Contexto:** o ONS grava `din_instante` como **INT96**, um tipo legado do Parquet que o Spark interpreta como um instante em UTC. Na primeira versão da silver da carga, a sessão estava em `America/Sao_Paulo`: `2026-01-01 00:00` virou `2025-12-31 21:00`, e `to_date` devolveu o dia anterior. **Todas as datas ficaram deslocadas em −1 dia, sem erro.** A única pista foi a silver terminar em 22/10 enquanto a bronze ia até 23/10. O DuckDB, usado na exploração, lê INT96 sem aplicar fuso, por isso o problema não apareceu no notebook.
+
+**Alternativa considerada:** `spark.sql.parquet.int96TimestampConversion`. Foi descartada porque serve para arquivos escritos pelo Impala e esconderia a regra numa opção pouco conhecida.
+
+**Consequência:** teste na silver comparando a última data da silver com a da bronze. Quando chegar o dbt, entra um teste de frescor por fonte.
+
+---
+
 ## Em aberto
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.

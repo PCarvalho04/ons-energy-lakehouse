@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** exploração dos dados e decisões do MVP concluídas · próximo passo: `docker-compose.yml` com MinIO
+> **Status:** ingestão incremental → bronze (MVP) e silver da carga em Delta · próximo passo: silver de geração e constrained-off
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -22,6 +22,19 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 | [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
 | [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
 | [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização e ingestão |
+
+## Como rodar
+
+```bash
+cp .env.example .env          # troque a senha do MinIO
+docker compose up -d          # sobe o MinIO e cria os buckets bronze e silver
+uv sync                       # dependências Python (precisa de Java 17 para o Spark)
+
+uv run python ingestion/ingest.py           # ONS → bronze (só o que é novo ou mudou)
+uv run python spark/jobs/silver_carga.py    # bronze → silver (Delta)
+```
+
+Console do MinIO: http://localhost:9001 (usuário e senha do `.env`).
 
 ## Visão rápida da arquitetura
 

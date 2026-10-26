@@ -1,0 +1,45 @@
+# ONS Energy Lakehouse — ambiente local
+#
+# Os serviços entram por fase (ver docs/05, seção 2):
+#   - storage (MinIO): sempre ligado, sem profile
+#   - spark, airflow, metabase: entram depois, cada um no seu profile
+#
+# Uso:  cp .env.example .env  &&  docker compose up -d
+
+services:
+  minio:
+    # Imagem da comunidade: a minio/minio saiu do Docker Hub (ver D9 em docs/07)
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env (cp .env.example .env)}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env (cp .env.example .env)}
+    ports:
+      - "9000:9000" # API S3
+      - "9001:9001" # console web
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
+
+  # Cria os buckets das camadas e sai. Idempotente: pode rodar várias vezes.
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env (cp .env.example .env)}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env (cp .env.example .env)}
+      BRONZE_BUCKET: ${BRONZE_BUCKET:?defina BRONZE_BUCKET no .env (cp .env.example .env)}
+      SILVER_BUCKET: ${SILVER_BUCKET:?defina SILVER_BUCKET no .env (cp .env.example .env)}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} >/dev/null 2>&1;
+      do echo 'aguardando o MinIO...'; sleep 2; done;
+      mc mb --ignore-existing local/$${BRONZE_BUCKET} local/$${SILVER_BUCKET};
+      mc version enable local/$${BRONZE_BUCKET};
+      mc ls local
+      "
+    restart: "no"
+
+volumes:
+  minio-data:

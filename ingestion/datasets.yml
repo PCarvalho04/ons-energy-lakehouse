@@ -1,0 +1,21 @@
+# Conjuntos do ONS ingeridos na bronze (MVP — ver D1 em docs/07)
+#
+# pasta:    prefixo em s3://ons-aws-prod-opendata/dataset/
+# arquivo:  prefixo do nome do arquivo, antes de _AAAA[_MM].parquet
+# particao: anual | mensal  (só para referência; o nome do arquivo manda)
+
+datasets:
+  carga:
+    pasta: carga_energia_di
+    arquivo: CARGA_ENERGIA
+    particao: anual
+
+  geracao:
+    pasta: geracao_usina_2_ho
+    arquivo: GERACAO_USINA-2
+    particao: mensal
+
+  coff_eolica:
+    pasta: restricao_coff_eolica_detail_tm
+    arquivo: RESTRICAO_COFF_EOLICA_DETAIL
+    particao: mensal
