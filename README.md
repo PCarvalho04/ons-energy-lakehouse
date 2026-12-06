@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze (MVP) e silver de carga e geração em Delta · próximo passo: silver do constrained-off eólico
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 53 testes) · infraestrutura em Terraform · próximo passo: site no Evidence
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -21,18 +21,26 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 | [docs/03-projeto.md](docs/03-projeto.md) | Especificação técnica: fonte de dados, arquitetura, modelo, qualidade, orquestração, estrutura do repo |
 | [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
 | [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
-| [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização e ingestão |
+| [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização, ingestão, silver incremental, duplicidade, infraestrutura como código e permissões |
 
 ## Como rodar
 
 ```bash
-cp .env.example .env          # troque a senha do MinIO
-docker compose up -d          # sobe o MinIO e cria os buckets bronze e silver
+cp .env.example .env          # troque as senhas (MinIO e usuários do pipeline)
+docker compose up -d          # sobe o MinIO
+./infra/terraform.sh init     # Terraform pela imagem Docker oficial (nada a instalar)
+./infra/terraform.sh apply    # buckets bronze (versionado) e silver + usuários do pipeline com permissão mínima
+uv run python infra/testar_permissoes.py    # confere, no MinIO real, o que cada usuário pode fazer
 uv sync                       # dependências Python (precisa de Java 17 para o Spark)
 
 uv run python ingestion/ingest.py           # ONS → bronze (só o que é novo ou mudou)
-uv run python spark/jobs/silver_carga.py    # bronze → silver (Delta)
-uv run python spark/jobs/silver_geracao.py
+uv run python spark/jobs/silver_carga.py    # bronze → silver (Delta); arquivo anual pequeno, reescreve inteiro
+uv run python spark/jobs/silver_geracao.py       # incremental: só os meses novos ou alterados (D13, D17)
+uv run python spark/jobs/silver_coff_eolica.py   # idem; --dry-run lista o que faria, --full recria a tabela
+
+cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 53 testes
+
+uv run pytest                               # testes das transformações (Spark local, sem MinIO)
 ```
 
 Console do MinIO: http://localhost:9001 (usuário e senha do `.env`).
@@ -49,13 +57,13 @@ BRONZE  (MinIO/S3 — dado bruto)
 SILVER  (Delta Lake — limpo e padronizado)
    │  dbt + testes de qualidade
    ▼
-GOLD    (star schema) ──► Metabase (dashboards)
+GOLD    (star schema) ──► Evidence (site público no GitHub Pages)
 
 Airflow orquestra · Docker Compose sobe tudo · GitHub Actions faz CI
 ```
 
 ## Stack
 
-Python · SQL · PySpark · Delta Lake · dbt (DuckDB) · Airflow · MinIO/AWS S3 · Docker Compose · GitHub Actions · Metabase
+Python · SQL · PySpark · Delta Lake · dbt (DuckDB) · Airflow · MinIO/AWS S3 · Terraform · Docker Compose · GitHub Actions · Evidence
 
 Fase 2 (bônus): mesmo pipeline no **Databricks**.

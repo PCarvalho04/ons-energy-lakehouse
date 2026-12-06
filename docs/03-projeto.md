@@ -66,9 +66,9 @@ Complementares (opcionais): `geracao-termica-despacho-2`, `intercambio-nacional`
 │ GOLD — star schema            │  fatos + dimensões
 └──────────────┬────────────────┘
                ▼
-          Metabase (dashboards)
+          Evidence (site estático no GitHub Pages)
 
-Orquestração: Airflow · Ambiente: Docker Compose · CI: GitHub Actions
+Orquestração: Airflow · Ambiente: Docker Compose · Infra: Terraform · CI: GitHub Actions
 ```
 
 ### Decisões técnicas
@@ -79,12 +79,15 @@ Orquestração: Airflow · Ambiente: Docker Compose · CI: GitHub Actions
 | Formato silver | **Delta Lake** | Padrão lakehouse; ACID, time travel | Iceberg |
 | Transformação gold | **dbt-duckdb** | Leve, local, lê Delta/Parquet | dbt-databricks / dbt-snowflake (troca de adapter = post bônus) |
 | Orquestração | **Airflow** | 40% das vagas | MWAA / Databricks Workflows |
-| BI | **Metabase** | Já domino; rápido para gerar imagens dos posts | Power BI / Superset |
+| BI | **Evidence** (substituiu o Metabase, D18) | Painel em SQL + Markdown, versionado; site público no GitHub Pages | Metabase / Power BI / Superset |
+| Infraestrutura | **Terraform** (D15) | IaC; buckets e usuários do MinIO | CloudFormation / CDK |
 | CI | **GitHub Actions** | Já conheço; 44% pedem CI/CD | — |
 
 ---
 
 ## 4. Modelo de dados (gold — star schema, rascunho)
+
+> **Implementado no MVP** (D19 em `07`, código em `dbt/`): `dim_data`, `dim_subsistema`, `dim_fonte`, `dim_usina`, `fct_geracao_horaria`, `fct_coff_eolica_semihoraria`, `fct_carga_diaria` e os marts `mart_matriz_mensal`, `mart_curtailment_mensal` (provisório, sem MWh cortados) e `mart_demanda_diaria`. Reservatório e CMO entram na fase 2. O rascunho abaixo fica como referência do plano original.
 
 ### Dimensões
 - `dim_tempo` — data, hora, dia da semana, mês, ano, feriado, estação.
@@ -139,7 +142,9 @@ check_new_files → ingest_bronze → spark_silver → dbt_run_gold → dbt_test
 ons-energy-lakehouse/
 ├── README.md
 ├── docs/                      # estes documentos
-├── docker-compose.yml         # airflow, spark, minio, metabase
+├── docker-compose.yml         # minio (airflow entra depois)
+├── infra/                     # Terraform: buckets e usuários do MinIO
+├── site/                      # Evidence: páginas em SQL + Markdown → GitHub Pages
 ├── .env.example
 ├── ingestion/                 # Python: ONS S3 → bronze
 │   ├── datasets.yml           # lista de conjuntos, pastas, partição
@@ -168,7 +173,7 @@ ons-energy-lakehouse/
 | 6 | dbt → gold (star schema + marts) | #5 Modelagem dimensional |
 | 7 | Testes de qualidade | #6 Qualidade de dados |
 | 8 | DAG Airflow completa | #7 Orquestração |
-| 9 | CI + Metabase + README final + repositório público | #8 Fechamento + insights do setor |
+| 9 | CI + site no Evidence (GitHub Pages) + README final + repositório público | #8 Fechamento + insights do setor |
 | Bônus | Pipeline no Databricks · custo na AWS | Bônus A e B |
 
 ---
@@ -179,7 +184,7 @@ ons-energy-lakehouse/
 - [ ] `docker compose up` sobe tudo e o pipeline roda de ponta a ponta.
 - [ ] Backfill abr/2024 → hoje concluído; incremental diário funcionando.
 - [ ] Testes de qualidade passando no CI.
-- [ ] 4 dashboards no Metabase respondendo as perguntas de negócio.
+- [ ] Site público no Evidence (GitHub Pages), com uma página por pergunta de negócio.
 - [ ] Seção **Projects** adicionada nos currículos PT/EN e no LinkedIn.
 
 ## 10. Próximos passos imediatos

@@ -2,7 +2,7 @@
 
 Formato: **o que foi decidido, o que mais foi considerado e por quê.** Decisões novas entram no fim; decisões revistas são marcadas como substituídas, não apagadas.
 
-As decisões de stack (MinIO, PySpark, Delta, dbt-duckdb, Airflow, Metabase) estão na seção 3 do [`03-projeto.md`](03-projeto.md). Este registro começa nas decisões tomadas depois de conhecer os dados ([`06-dicionario-dados.md`](06-dicionario-dados.md)).
+As decisões de stack (MinIO, PySpark, Delta, dbt-duckdb, Airflow; o Metabase foi substituído pelo Evidence no D18) estão na seção 3 do [`03-projeto.md`](03-projeto.md). Este registro começa nas decisões tomadas depois de conhecer os dados ([`06-dicionario-dados.md`](06-dicionario-dados.md)).
 
 ---
 
@@ -187,6 +187,190 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 **Por quê:** deduplicar é escolher uma linha e descartar a outra. Se as linhas não são iguais, essa escolha precisa ser de quem conhece o dado, e não de uma função que decide em silêncio.
 
 **Consequência:** a silver da geração bate linha a linha com a bronze (15.602.483).
+
+---
+
+## D13 — Silver incremental por mês, com `replaceWhere` e a ETag na própria tabela
+
+**Data:** 05/12/2026
+
+**Contexto:** a silver da carga e da geração é reescrita inteira a cada execução. Com o constrained-off eólico (46 milhões de linhas, 31 arquivos mensais), isso deixa de ser razoável, e o ONS reescreve meses já publicados (D8).
+
+**Decisão** (começando pelo constrained-off eólico)
+- Cada arquivo da bronze é **um mês inteiro**, então o mês é a unidade de reprocessamento. O job grava cada mês com `mode("overwrite")` + `replaceWhere "ano = X AND mes = Y"`.
+- **O que já foi processado fica na própria silver**, nas colunas `_source_file` e `_source_etag`. O job compara com o manifesto da ingestão e processa só os meses novos ou com ETag diferente.
+- **Um commit por mês.** Se o job cair no meio, os meses gravados não são refeitos.
+- `--full` reprocessa tudo; `--dry-run` lista o que faria.
+
+**Alternativas consideradas**
+- **MERGE por chave:** serve quando chegam linhas avulsas (CDC). Aqui a fonte entrega o mês inteiro. O `replaceWhere` substitui a partição sem join e já remove linhas que a fonte apagou, o que o MERGE só faria com `WHEN NOT MATCHED BY SOURCE`.
+- **Arquivo de estado separado** (como o manifesto da ingestão): pode divergir da tabela se o job cair entre gravar o dado e gravar o estado. Com a ETag dentro da tabela, o estado e o dado são gravados no mesmo commit.
+- **Todos os meses num commit só:** é atômico, mas exige processar 46 milhões de linhas de uma vez numa máquina com pouca RAM, e uma falha perde tudo.
+
+**Proteção:** se um arquivo trouxer linha de outro mês, o Delta recusa a escrita (`DELTA_REPLACE_WHERE_MISMATCH`) em vez de apagar a partição errada.
+
+**Resultado:** o primeiro backfill parou em 2024-09 (D14). A segunda execução pulou os 5 meses já gravados e continuou de 2024-09.
+
+---
+
+## D14 — Duplicidade: cópia idêntica sai, conflito vai para quarentena
+
+**Data:** 05/12/2026
+
+**Contexto:** a chave `(din_instante, id_ons)` do constrained-off eólico veio da amostra de set/2026 (`06`). No histórico, `garantir_chave_unica` (D12) parou o job em 2024-09. A investigação encontrou **772 linhas** em chaves repetidas, de 46,2 milhões:
+
+| Caso | Linhas | Onde |
+|---|---|---|
+| Cópias 100% idênticas | 770 (385 pares) | Dias inteiros repetidos: Serra do Assuruá 8, 20 e 24 (BA, 2024-09), Ventos de Santo Antônio 06 (BA, 2025-04), Caetité F (BA, 2024-10) |
+| Mesma chave, valores diferentes | 2 | RNST4 (Cajuína B12), 27/04/2025 09:30: geração verificada 12,622 × 9,536 MWmed |
+
+**Decisão** (função `separar_por_chave` no `common.py`)
+1. **Linhas 100% iguais:** fica uma. `dropDuplicates()` **sem argumentos** compara a linha inteira e não perde informação. O que o D12 proíbe é `dropDuplicates(chave)`, que escolhe entre linhas diferentes.
+2. **Mesma chave com conteúdo diferente:** todas as versões vão para `silver/coff_eolica_quarentena`, com a coluna `_motivo`. Nenhuma entra na silver, porque escolher uma seria inventar dado.
+3. **Limite:** se a quarentena passar de **0,1% das linhas do mês**, o job falha. Isso indicaria uma mudança estrutural na fonte, que precisa de investigação.
+
+**Consequências**
+- RNST4 fica com **46** meias-horas em 27/04/2025 na silver. A fonte tem 48 linhas nesse dia, mas com 09:30 duas vezes e **sem 14:00**. Hipótese (não confirmada): uma das versões de 09:30 é a medição das 14:00 com o horário errado. Escolher qualquer uma das duas poria um valor possivelmente errado na silver. O teste de completude da gold precisa considerar a quarentena.
+- O job registra, por mês, quantas cópias removeu e quantas linhas foram para a quarentena.
+- A geração e a carga continuam com `garantir_chave_unica`, porque não têm repetição.
+
+---
+
+## D15 — Buckets criados pelo Terraform, rodando pela imagem Docker oficial
+
+**Data:** 06/12/2026
+
+**Contexto:** os buckets eram criados pelo serviço `minio-init` do `docker-compose.yml`, um script com comandos `mc`. Funciona, mas é imperativo e não detecta quando alguém muda algo à mão.
+
+**Decisão**
+- A infraestrutura do MinIO fica em `infra/terraform/`: bucket `bronze` com versionamento e bucket `silver` sem versionamento (o histórico da silver está no `_delta_log`). Provider da comunidade `aminueza/minio`, travado em `~> 3.48`.
+- O Terraform roda pela imagem oficial `hashicorp/terraform:1.17.3`, via `./infra/terraform.sh`. Não precisa instalar nada, e a versão fica fixa para todos.
+- Credenciais entram como `TF_VAR_*` lidas do `.env`. Nenhum segredo fica em arquivo `.tf`.
+- O `minio-init` saiu do compose. Os buckets têm **um dono só**, e dois mecanismos criando o mesmo recurso seria convite a divergência.
+- **State local** (`terraform.tfstate`, fora do Git). O lock dos providers (`.terraform.lock.hcl`) é versionado.
+
+**Migração dos buckets existentes:** blocos `import` trouxeram os 3 recursos para o state (`Plan: 3 to import, 0 to add, 0 to change, 0 to destroy`). Depois, os blocos foram **removidos**: num ambiente novo, `import` de recurso que não existe falha. O teste num MinIO descartável confirmou: sem os blocos, `apply` cria os 3 recursos e um segundo `plan` não mostra mudanças.
+
+**Drift testado:** com o versionamento da bronze suspenso à mão, o `plan` mostrou `status = "Suspended" -> "Enabled"`, e o `apply` corrigiu in-place.
+
+**Alternativas consideradas**
+- **Manter o `minio-init`:** mais simples, mas não detecta drift e não pratica IaC, que é pedido em vaga.
+- **OpenTofu:** fork open source do Terraform, compatível com este código. Terraform foi escolhido por ser o nome que aparece nas vagas.
+- **State remoto no próprio MinIO** (backend `s3`): é o padrão em equipe (na AWS, S3 com `use_lockfile`), mas cria a dependência circular de guardar o state no storage que o Terraform gerencia. Para um projeto de uma pessoa, local basta.
+
+---
+
+## D16 — Um usuário por etapa do pipeline, com permissão mínima
+
+**Data:** 06/12/2026
+
+**Contexto:** a ingestão e os jobs Spark usavam o administrador do MinIO. Um bug na silver poderia apagar a bronze, e uma credencial vazada daria acesso a tudo.
+
+**Decisão** (`infra/terraform/iam.tf`)
+
+| Usuário | Bronze | Silver | Usado por |
+|---|---|---|---|
+| `ons-ingestao` | listar, ler, gravar (**sem apagar**) | nenhum acesso | `ingestion/ingest.py` |
+| `ons-transformacao` | listar, ler | listar, ler, gravar, apagar | `spark/jobs/*` |
+| administrador | tudo | tudo | Terraform e servidor MinIO |
+
+- **A ingestão não consegue destruir histórico.** Com o versionamento da bronze ligado (D15), sobrescrever cria uma versão nova e guarda a anterior, e a política não dá `DeleteObject`.
+- **O Spark nunca altera o dado bruto.** Na silver, ele pode apagar, porque o Delta reescreve arquivos e o `VACUUM` remove os antigos.
+- As senhas ficam no `.env` (`INGESTAO_*`, `TRANSFORMACAO_*`) e entram no Terraform como `TF_VAR_*`. O código lê a credencial da sua etapa e nunca a do administrador.
+- `ListBucket` na bronze também para a ingestão: sem ele, ler um manifesto que ainda não existe devolve `AccessDenied` em vez de `NoSuchKey`, e a primeira execução quebraria.
+
+**Verificação:** `infra/testar_permissoes.py` tenta cada operação com cada usuário contra o MinIO real e compara com a matriz acima. Ele também confirma que sobrescrever na bronze guarda a versão anterior. Primeira execução: 19 de 19 conforme a política. Depois, o pipeline inteiro rodou com os usuários novos: a ingestão copiou 44 MB (nov e dez/2026 novos, out/2026 reescrito) e a silver incremental (D13) processou só os 3 meses que mudaram.
+
+**Fora das políticas:** os labs de estudo em `privado/` usam o administrador de forma explícita, porque escrevem no bucket `lab`, que o Terraform não gerencia. O notebook de exploração `02-silver` também usa o administrador. Na gold, a leitura da silver pelo dbt deve ganhar um usuário só de leitura.
+
+**Na AWS:** o equivalente são **IAM roles** em vez de usuários com chave: a Lambda de ingestão e o job Glue assumem cada um a sua role, com credenciais temporárias, e não existe senha para vazar.
+
+**Alternativa considerada:** um único usuário "pipeline" para as duas etapas. É mais simples, mas deixaria a ingestão alterar a silver e o Spark alterar a bronze, que é justamente o que se quer impedir.
+
+---
+
+## D17 — Geração também incremental e com a política de duplicidade
+
+**Data:** 06/12/2026
+
+**Contexto:** com os dados de nov/2026, a silver da geração parou em `garantir_chave_unica` (D12). A térmica SANTA CRUZ (RJ, `RJUSSC`) aparece duplicada em todas as horas de nov e dez/2026: 816 pares, todos 100% idênticos. Como a silver da geração era reescrita inteira, nenhum mês novo entrava enquanto o problema existisse.
+
+**Decisão**
+- A lógica do D13 (incremental por mês, ETag na tabela) e do D14 (cópia idêntica sai, conflito vai para quarentena, falha acima de 0,1% do mês) saiu do job do constrained-off e virou o executor `silver_mensal` no `common.py`. Os jobs da geração e do constrained-off agora só definem a transformação.
+- A tabela da geração foi recriada uma vez com `--full`, para ganhar a coluna `_source_etag`. Sem ela, o job recusa rodar incremental e pede `--full`, em vez de reprocessar tudo em silêncio.
+- A carga continua reescrita inteira com `garantir_chave_unica`: é um arquivo anual pequeno (~4 mil linhas).
+
+**Resultado**
+- 33 meses, 16.287.035 linhas na silver. A soma da bronze é 16.287.851; a diferença de **816 são as cópias da SANTA CRUZ** (720 em nov, 96 em dez). Nenhuma linha em quarentena.
+- A segunda execução não processou nenhum mês.
+- A chave `(din_instante, id_estado, nom_usina, id_ons)` continua única para tudo o que não é cópia exata.
+
+**Por que não só remover as cópias e manter a reescrita total:** resolveria o caso, mas cada execução continuaria reprocessando 16 milhões de linhas para incorporar alguns arquivos novos por dia.
+
+---
+
+## D18 — Evidence no lugar do Metabase, publicado no GitHub Pages
+
+**Data:** 06/12/2026
+
+**Contexto:** o Metabase estava no plano para os dashboards. Ele roda só localmente: quem visita o repositório não vê o painel, só prints nos posts.
+
+**Decisão**
+- O painel é feito no **Evidence**: páginas em Markdown com consultas SQL, compiladas num **site estático** e publicadas no **GitHub Pages** (gratuito para repositório público).
+- Uma página por pergunta de negócio: matriz energética, energia renovável cortada (curtailment) e consumo.
+- O Evidence lê a gold do **DuckDB** gerado pelo dbt. Como o GitHub não enxerga o MinIO local, os marts (agregados, poucos MB) são exportados para o repositório e o GitHub Actions faz o build e a publicação.
+
+**Por quê**
+- **Link público:** recrutador e leitor do LinkedIn abrem o painel no navegador, sem rodar nada.
+- **Painel como código:** cada gráfico é SQL versionado, revisado em pull request, como o resto do pipeline.
+- **Custo zero e menos peso local:** o Metabase consumiria ~1 GB de RAM numa máquina que já está no limite.
+
+**Alternativas consideradas**
+- **Metabase:** familiar e rápido, mas sem link público grátis, e não acrescenta habilidade nova.
+- **Observable Framework:** também gera site estático no GitHub Pages, mas exige JavaScript nas páginas.
+- **Streamlit:** link grátis no Community Cloud, mas o app "dorme" sem uso e precisa de servidor.
+- **Frontend próprio (React):** mais trabalho, e frontend não é o foco do projeto.
+
+**Consequência:** atualizar o site é rodar o pipeline, exportar os marts e dar push. Automatizar tudo no GitHub Actions (a fonte é pública) fica para depois.
+
+---
+
+## D19 — Gold com dbt Core + DuckDB: fatos como views, dimensão de usina tipo 1
+
+**Data:** 06/12/2026
+
+**Ferramenta:** dbt Core 1.12 com o adaptador `dbt-duckdb`. O dbt v2 (lançado em 14/09/2026) traz um DuckDB embutido que **não carrega extensões**, e a gold depende de `httpfs` e `delta` para ler a silver no MinIO. Migrar para a v2 fica para quando isso for suportado.
+
+**Onde a gold mora:** no arquivo `dbt/ons_gold.duckdb` (fora do Git). O dbt lê a silver com o usuário `ons-leitura`, que só lê a silver (D16).
+
+**Camadas**
+
+| Schema | O que tem | Materialização |
+|---|---|---|
+| `staging` | Uma view por tabela da silver, com nomes padronizados e a chave `usina_id` | view |
+| `core` | `dim_data`, `dim_subsistema`, `dim_fonte`, `dim_usina` | tabela (pequenas) |
+| `core` | `fct_geracao_horaria`, `fct_coff_eolica_semihoraria`, `fct_carga_diaria` | **view** sobre a silver |
+| `marts` | `mart_matriz_mensal`, `mart_curtailment_mensal`, `mart_demanda_diaria` | tabela, lida pelo Evidence |
+
+**Fatos como views:** na primeira versão, os fatos eram tabelas e copiavam 64 milhões de linhas que já estão na silver: o arquivo da gold ficou com **2.083 MiB** e o build levou ~61 s. Com os fatos como views sobre o Delta: **2,5 MiB** e **32 s**, com os mesmos testes. A silver continua sendo a única cópia do dado detalhado; a gold guarda o modelo e as respostas.
+
+**Chave da usina:** `usina_id = coalesce(id_ons, 'PQU:' || estado || ':' || nome)`. O `id_ons` é estável (nunca repete no mesmo instante); o nome não (mudou em 565 usinas). As 117 "Pequenas Usinas" sem `id_ons` são agregados por estado, identificados por estado + nome. Algumas ganharam `id_ons` depois e aparecem com duas chaves; para a matriz por fonte isso não muda nada.
+
+**Dimensão de usina tipo 1, sem SCD 2:** 5 usinas mudaram de subsistema e 1 de estado no período. Como a fonte repete subsistema, estado e combustível em **cada linha**, o fato guarda os valores da hora da medição, e o histórico fica correto sem versionar a dimensão. A `dim_usina` guarda só os atributos mais recentes. O SCD 2 (lab 4) seria necessário se o fato não trouxesse esses atributos.
+
+**Fontes:** `seeds/fontes.csv` classifica os 12 combustíveis do ONS em fonte, grupo e renovável. "Resíduos Industriais" conta como não renovável, por cautela. O teste de relacionamento do fato com a `dim_fonte` falha se o ONS publicar um combustível novo.
+
+**Curtailment provisório:** o mart mostra a **frequência** de restrição (% das meias-horas) e a geração verificada, mas **não a energia cortada em MWh**, até a fórmula ser validada na RO-AO.BR.13.
+
+**Testes: 53** (51 passam, 2 avisos esperados)
+- Unicidade e não nulo nas chaves; relacionamentos fato → dimensão; frescor das 3 fontes (aviso com 3 dias, erro com 7).
+- Reconciliação: a energia do `mart_matriz_mensal` bate com a do fato.
+- Regras: geração não abaixo de −5 MWmed; carga positiva.
+- **Aviso 1:** o conjunto `CJU_BA4ECLA` (BA, 22 usinas, 13.728 meias-horas entre 06 e 18/11/2024) existe no constrained-off, mas não na geração.
+- **Aviso 2:** 16 usina × dia com número de horas diferente de 24, o mesmo número do lab de qualidade.
+- **Erro que o teste pegou:** o grão do mart de curtailment foi declarado como mês × estado, mas a Bahia tem eólicas em dois subsistemas (NE e SE). O grão certo é mês × subsistema × estado.
+
+**Checagem de sanidade** (não são números para publicar sem revisão): ~700 TWh por ano, ~88% renovável, carga média de ~80 GWmed, e eólicas do Nordeste com restrição em ~41–44% das meias-horas em 2025–2026.
 
 ---
 
