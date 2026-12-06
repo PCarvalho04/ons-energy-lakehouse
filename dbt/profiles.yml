@@ -1,0 +1,20 @@
+# A gold é um arquivo DuckDB local (D18). A silver é lida do MinIO com o usuário só de leitura (D16).
+# Rode de dentro de dbt/ com as variáveis do .env:  uv run --env-file ../.env dbt build
+ons:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('GOLD_DUCKDB_PATH', 'ons_gold.duckdb') }}"
+      threads: 1
+      extensions: [httpfs, delta]
+      settings:
+        memory_limit: "1500MB"   # a máquina tem pouca RAM livre; o DuckDB despeja em disco se precisar
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('LEITURA_ACCESS_KEY') }}"
+          secret: "{{ env_var('LEITURA_SECRET_KEY') }}"
+          endpoint: "{{ env_var('MINIO_ENDPOINT') | replace('http://', '') }}"
+          url_style: path
+          use_ssl: false
+          region: us-east-1

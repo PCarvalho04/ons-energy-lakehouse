@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: dim_data
+    description: Calendário do período coberto pelos fatos.
+    columns:
+      - name: data
+        data_tests: [unique, not_null]
+
+  - name: dim_subsistema
+    columns:
+      - name: id_subsistema
+        data_tests: [unique, not_null]
+
+  - name: dim_fonte
+    description: Combustível do ONS → fonte e grupo da matriz, e se é renovável.
+    columns:
+      - name: combustivel
+        data_tests: [unique, not_null]
+
+  - name: dim_usina
+    description: >
+      Uma linha por usina (SCD tipo 1, atributos mais recentes). A chave usina_id é o id_ons;
+      para as "Pequenas Usinas" sem id_ons, estado + nome (D19).
+    columns:
+      - name: usina_id
+        data_tests: [unique, not_null]
+      - name: id_subsistema
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
+
+  - name: fct_geracao_horaria
+    description: Geração por usina × hora.
+    data_tests:
+      - unique:
+          arguments: {column_name: "usina_id || '|' || din_instante"}
+    columns:
+      - name: usina_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_usina'), field: usina_id}}
+      - name: data
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_data'), field: data}}
+      - name: id_subsistema
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
+      - name: combustivel
+        description: Se o ONS publicar um combustível novo, este teste falha até ele entrar no seed fontes.csv.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_fonte'), field: combustivel}}
+
+  - name: fct_coff_eolica_semihoraria
+    description: Constrained-off eólico por usina × meia-hora. Sem energia cortada até validar a fórmula.
+    data_tests:
+      - unique:
+          arguments: {column_name: "id_ons || '|' || din_instante"}
+    columns:
+      - name: id_ons
+        data_tests: [not_null]
+      - name: id_subsistema
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
+      - name: id_ons_agregado
+        description: Deve existir na geração (D4). Aviso, não erro, porque a geração pode atrasar em relação ao constrained-off.
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_usina'), field: usina_id}
+              config: {severity: warn}
+
+  - name: fct_carga_diaria
+    description: Carga por subsistema × dia.
+    data_tests:
+      - unique:
+          arguments: {column_name: "id_subsistema || '|' || data"}
+    columns:
+      - name: id_subsistema
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
+      - name: carga_mwmed
+        data_tests: [not_null]

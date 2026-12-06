@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_matriz_mensal
+    description: Energia gerada por mês × subsistema × fonte, para a página "Matriz".
+    data_tests:
+      - unique:
+          arguments: {column_name: "mes || id_subsistema || fonte"}
+    columns:
+      - name: energia_gwh
+        data_tests: [not_null]
+      - name: mes_completo
+        data_tests: [not_null]
+
+  - name: mart_curtailment_mensal
+    description: >
+      Frequência de limitação das eólicas por mês × subsistema × estado (provisório). Um estado
+      pode ter usinas em dois subsistemas (a BA tem eólicas no NE e no SE). Sem energia cortada em MWh
+      até a fórmula ser validada; geracao_estimada_gwh não é o potencial cortado.
+    data_tests:
+      - unique:
+          arguments: {column_name: "mes || id_subsistema || id_estado"}
+    columns:
+      - name: pct_restrita
+        data_tests:
+          - not_null
+
+  - name: mart_demanda_diaria
+    description: Carga por dia × subsistema com o calendário, para a página "Consumo".
+    data_tests:
+      - unique:
+          arguments: {column_name: "data || id_subsistema"}

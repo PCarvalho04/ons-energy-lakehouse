@@ -1,0 +1,33 @@
+name: ons_lakehouse
+version: "1.0.0"
+config-version: 2
+profile: ons
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  ons_lakehouse:
+    staging:
+      +schema: staging        # views sobre a silver em Delta (nada é copiado)
+      +materialized: view
+    core:
+      +schema: core           # star schema: dimensões (tabelas pequenas) e fatos
+      +materialized: table
+      fct_geracao_horaria:
+        +materialized: view   # fatos são views sobre a silver em Delta: 64 mi de linhas não são copiadas (D19)
+      fct_coff_eolica_semihoraria:
+        +materialized: view
+      fct_carga_diaria:
+        +materialized: view
+    marts:
+      +schema: marts          # uma tabela por pergunta de negócio, lida pelo Evidence
+      +materialized: table
+
+seeds:
+  ons_lakehouse:
+    +schema: core

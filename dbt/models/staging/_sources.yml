@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Camada silver em Delta Lake no MinIO, gravada pelos jobs Spark (spark/jobs/).
+    meta:
+      external_location: "delta_scan('s3://silver/{name}')"
+    loaded_at_field: "din_instante::timestamp"
+    freshness:
+      warn_after: {count: 3, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: geracao_horaria
+        description: Geração por usina, uma linha por usina × hora (D11, D12, D17).
+      - name: coff_eolica_semihoraria
+        description: Constrained-off eólico por usina, uma linha por usina × meia-hora (D13, D14).
+      - name: carga_diaria
+        description: Carga por subsistema, uma linha por subsistema × dia.
+        loaded_at_field: "data::timestamp"
