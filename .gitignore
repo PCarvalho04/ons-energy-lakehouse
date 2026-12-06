@@ -22,10 +22,13 @@ metastore_db/
 derby.log
 _delta_log/
 
-# dbt
+# dbt (a gold em DuckDB já é coberta por *.duckdb)
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
+dbt/.user.yml
+# Seeds são tabelas de referência pequenas, escritas à mão: versionadas, apesar do *.csv acima
+!dbt/seeds/*.csv
 
 # Airflow
 airflow/logs/
@@ -38,3 +41,13 @@ airflow/airflow.db
 
 # Notas pessoais (nunca versionar)
 privado/
+
+# Testes
+.pytest_cache/
+
+# Terraform: o lock dos providers (.terraform.lock.hcl) é versionado; o state e os planos não
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
