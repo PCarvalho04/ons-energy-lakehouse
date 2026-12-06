@@ -2,9 +2,11 @@
 #
 # Os serviços entram por fase (ver docs/05, seção 2):
 #   - storage (MinIO): sempre ligado, sem profile
-#   - spark, airflow, metabase: entram depois, cada um no seu profile
+#   - airflow: entra depois, no seu profile (o Spark roda local, fora do compose)
 #
-# Uso:  cp .env.example .env  &&  docker compose up -d
+# Os buckets não são criados aqui: quem cuida deles é o Terraform (infra/terraform, D15).
+#
+# Uso:  cp .env.example .env  &&  docker compose up -d  &&  ./infra/terraform.sh init  &&  ./infra/terraform.sh apply
 
 services:
   minio:
@@ -20,26 +22,6 @@ services:
     volumes:
       - minio-data:/data
     restart: unless-stopped
-
-  # Cria os buckets das camadas e sai. Idempotente: pode rodar várias vezes.
-  minio-init:
-    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
-    depends_on:
-      - minio
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no .env (cp .env.example .env)}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no .env (cp .env.example .env)}
-      BRONZE_BUCKET: ${BRONZE_BUCKET:?defina BRONZE_BUCKET no .env (cp .env.example .env)}
-      SILVER_BUCKET: ${SILVER_BUCKET:?defina SILVER_BUCKET no .env (cp .env.example .env)}
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} >/dev/null 2>&1;
-      do echo 'aguardando o MinIO...'; sleep 2; done;
-      mc mb --ignore-existing local/$${BRONZE_BUCKET} local/$${SILVER_BUCKET};
-      mc version enable local/$${BRONZE_BUCKET};
-      mc ls local
-      "
-    restart: "no"
 
 volumes:
   minio-data:

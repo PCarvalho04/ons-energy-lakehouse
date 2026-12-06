@@ -35,11 +35,12 @@ PERIODO = re.compile(r"_(\d{4})(?:_(\d{2}))?\.parquet$")
 
 def clientes():
     ons = boto3.client("s3", region_name="us-east-1", config=Config(signature_version=UNSIGNED))
+    # Usuário da ingestão: lê e grava a bronze, mas não apaga e não vê a silver (D16)
     bronze = boto3.client(
         "s3",
         endpoint_url=os.environ["MINIO_ENDPOINT"],
-        aws_access_key_id=os.environ["MINIO_ROOT_USER"],
-        aws_secret_access_key=os.environ["MINIO_ROOT_PASSWORD"],
+        aws_access_key_id=os.environ["INGESTAO_ACCESS_KEY"],
+        aws_secret_access_key=os.environ["INGESTAO_SECRET_KEY"],
         region_name="us-east-1",
     )
     return ons, bronze
