@@ -27,6 +27,20 @@ models:
       - name: energia_cortada_gwh
         data_tests: [not_null]
 
+  - name: mart_curtailment_diario
+    description: >
+      Energia eólica cortada (GNRa oficial) e geração verificada por dia × subsistema × motivo, com o
+      calendário, para cruzar o corte com a carga diária na página "Demanda".
+    data_tests:
+      - unique:
+          arguments: {column_name: "data || id_subsistema || cod_razao"}
+    columns:
+      - name: cod_razao
+        data_tests:
+          - accepted_values: {arguments: {values: ['ENE', 'CNF', 'REL', 'PAR', 'SEM']}}
+      - name: energia_cortada_gwh
+        data_tests: [not_null]
+
   - name: mart_demanda_diaria
     description: Carga por dia × subsistema com o calendário, para a página "Consumo".
     data_tests:

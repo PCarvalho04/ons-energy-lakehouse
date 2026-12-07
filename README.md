@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 73 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence em construção (home e curtailment)
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence (home, curtailment, matriz e demanda; falta o deploy)
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -39,7 +39,7 @@ uv run python spark/jobs/silver_geracao.py       # incremental: só os meses nov
 uv run python spark/jobs/silver_coff_eolica.py   # idem; --dry-run lista o que faria, --full recria a tabela
 uv run python spark/jobs/silver_coff_eolica_agregado.py   # apuração oficial: energia cortada e motivo (D20)
 
-cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 73 testes
+cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 77 testes
 uv run python evidence/exportar_marts.py   # marts da gold → evidence/dados/*.parquet (D21)
 
 cd evidence && npm ci && npm run sources && npm run dev   # site local (Node 18+); npm run build gera o estático

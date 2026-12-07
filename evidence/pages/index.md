@@ -103,6 +103,7 @@ Três perguntas sobre geração, desperdício e consumo de eletricidade, respond
         data={carga}
         value=carga_txt
         title="Carga média · {carga[0].ano} (MWmed)"
+        link="/demanda"
     />
 </Grid>
 
@@ -130,15 +131,15 @@ A perda dobrou desde 2024, e o motivo mudou.
 [De onde vem a eletricidade do Brasil, e quanto dela é renovável? →](/matriz)<br/>
 Geração por fonte e por subsistema.
 
-**03 · Demanda** <span class="text-base-content-muted">(em construção)</span><br/>
-Como a carga de energia varia ao longo da semana e do ano?<br/>
+**03 · Demanda**<br/>
+[Como a carga de energia varia ao longo da semana e do ano? →](/demanda)<br/>
 Quando o consumo cai, a energia sobra.
 
 ## Como o site é feito
 
 1. **Ingestão:** um script Python baixa, de forma incremental, os arquivos Parquet que o ONS publica num bucket S3 público e guarda o dado bruto na camada bronze (MinIO, compatível com S3).
 2. **Tratamento:** jobs PySpark limpam e padronizam o dado em tabelas Delta Lake na camada silver, processando só os meses novos ou alterados.
-3. **Modelagem:** o dbt, sobre o DuckDB, monta um star schema e as tabelas de cada página na camada gold, com 73 testes de qualidade. A energia cortada reproduz a apuração oficial do ONS.
+3. **Modelagem:** o dbt, sobre o DuckDB, monta um star schema e as tabelas de cada página na camada gold, com 77 testes de qualidade. A energia cortada reproduz a apuração oficial do ONS.
 4. **Infraestrutura:** os buckets e os usuários com permissão mínima são criados com Terraform.
 5. **Site:** páginas em Markdown e SQL no Evidence, compiladas num site estático e publicadas no GitHub Pages pelo GitHub Actions.
 

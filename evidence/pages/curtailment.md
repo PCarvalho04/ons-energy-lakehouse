@@ -360,4 +360,6 @@ O Nordeste concentra o volume. O salto mais forte, porém, foi no Sul: de cerca 
     <Column id=delta_pp title="Δ p.p. vs ano anterior" fmt='+0;-0' contentType=delta downIsGood=true />
 </DataTable>
 
+Se sobra energia, quando falta carga? [Veja a página de demanda →](/demanda)
+
 {@partial "rodape.md"}

@@ -418,7 +418,8 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 - `evidence/exportar_marts.py` copia os marts da gold para `evidence/dados/*.parquet` (~100 KiB), que vão para o repositório. O source `ons` é um DuckDB em memória que lê esses arquivos. Assim o build não depende do MinIO.
 - O tema segue o design: cores fixas por fonte, por motivo de corte, por subsistema e por ano, nos modos claro e escuro, com a fonte IBM Plex.
 - `seeds/fontes.csv` ganhou a coluna `categoria`, com as 6 categorias de cor fixa do site: a biomassa sai do grupo "Térmica" e as demais térmicas viram "Térmica não renovável". Isso soma 2 testes, e o total passa de 71 para 73.
-- Primeira entrega: home e página de curtailment. Matriz, demanda e metodologia vêm depois.
+- Primeira entrega: home e página de curtailment. Depois vieram matriz e demanda.
+- A página de demanda cruza a carga com o corte por dia da semana. Para isso, entrou o `mart_curtailment_diario` (dia × subsistema × motivo, ~7 mil linhas), e o dbt passou a 77 testes. O cruzamento confirma a hipótese do design: aos domingos, ~20% do potencial eólico é cortado por motivo energético, contra ~6% nos dias úteis.
 
 **Limitações conhecidas (o Legacy Evidence não tem i18n)**
 - Números: a formatação é en-US. KPIs e textos em GWh usam strings já formatadas em pt-BR no SQL (`24.528`). Gráficos e tabelas usam inteiros sem separador de milhar, para não ficar "24,528", que em português se lê como decimal.
@@ -436,6 +437,6 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
 - [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
-- [ ] **Site:** páginas de demanda e metodologia; workflow de deploy no GitHub Pages (D21).
+- [ ] **Site:** página de metodologia; workflow de deploy no GitHub Pages (D21).
 - [ ] **Biomassa com pouca cobertura:** o volume informado cai de ~900 para ~200 GWh/mês a partir de out/2025, e desde mai/2026 cerca de 72% das horas de biomassa vêm sem medição. Investigar se é mudança de modalidade das usinas, ou se a biomassa deve sair da matriz até a fonte se estabilizar. Por ora, a página de matriz avisa na nota da tabela.
 - [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.

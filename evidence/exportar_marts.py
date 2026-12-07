@@ -31,8 +31,19 @@ def main():
 
     for nome in marts:
         arquivo = DESTINO / f"{nome}.parquet"
+        # Saída determinística: as somas em paralelo do DuckDB variam na 10ª casa decimal a cada
+        # build, e sem arredondar e ordenar o git veria os Parquet como alterados toda vez
+        colunas = con.execute(
+            "select column_name, data_type from information_schema.columns "
+            "where table_schema = 'marts' and table_name = ? order by ordinal_position",
+            [nome],
+        ).fetchall()
+        select = ", ".join(
+            f"round({c}, 6) as {c}" if tipo in ("DOUBLE", "FLOAT") else c for c, tipo in colunas
+        )
         con.execute(
-            f"copy (select * from marts.{nome}) to '{arquivo}' (format parquet, compression zstd)"
+            f"copy (select {select} from marts.{nome} order by all) "
+            f"to '{arquivo}' (format parquet, compression zstd)"
         )
         linhas = con.execute(f"select count(*) from marts.{nome}").fetchone()[0]
         print(f"{nome}: {linhas:,} linhas, {arquivo.stat().st_size / 1024:,.0f} KiB")
