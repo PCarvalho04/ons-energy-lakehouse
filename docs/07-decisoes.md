@@ -360,7 +360,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 **Fontes:** `seeds/fontes.csv` classifica os 12 combustíveis do ONS em fonte, grupo e renovável. "Resíduos Industriais" conta como não renovável, por cautela. O teste de relacionamento do fato com a `dim_fonte` falha se o ONS publicar um combustível novo.
 
-**Curtailment provisório:** o mart mostra a **frequência** de restrição (% das meias-horas) e a geração verificada, mas **não a energia cortada em MWh**, até a fórmula ser validada na RO-AO.BR.13.
+**Curtailment provisório** (*substituído pelo D20*): o mart mostra a **frequência** de restrição (% das meias-horas) e a geração verificada, mas **não a energia cortada em MWh**, até a fórmula ser validada na RO-AO.BR.13.
 
 **Testes: 53** (51 passam, 2 avisos esperados)
 - Unicidade e não nulo nas chaves; relacionamentos fato → dimensão; frescor das 3 fontes (aviso com 3 dias, erro com 7).
@@ -374,7 +374,41 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 ---
 
+## D20 — Energia cortada: fórmula validada e a apuração oficial do ONS como fonte
+
+**Data:** 06/12/2026
+
+**Contexto:** o mart de curtailment não mostrava MWh cortados, porque a fórmula do `06` era uma hipótese. Ela usava a `val_geracaoreferenciafinal` e dava resultados estranhos no RS.
+
+**O que a documentação oficial diz**
+- **RO-AO.BR.13 rev. 09** (vigente desde 18/06/2026): a Geração de Referência vem da curva de produtividade × vento (eólicas) ou da função de produtividade × irradiância (solares). A **Referência Final** é o menor valor entre a referência e a disponibilidade, ajustado pela tolerância de limitação e rateado pela capacidade das usinas do conjunto. O item 4.1 manda registrar os horários em **hora de Brasília**, o que confirma a premissa do D7.
+- **Dicionário do detalhamento por usina** (v1.5): `val_geracaoestimada` **é** a Geração de Referência. A Referência Final só existe para restrições por **indisponibilidade externa (REL)** e vai para a CCEE para calcular o ressarcimento.
+- **Dicionário do conjunto agregado** (v1.5): define a **GNRa (Geração Não Realizada Apurada)** como "a diferença entre a geração de referência e a geração verificada (se menor que zero, GNRa = 0), nos períodos em que houve limitação de geração". Traz também o motivo (ENE, CNF, REL, PAR) e a origem (LOC, SIS).
+
+**Validação empírica**
+- **A fórmula reproduz a GNRa publicada em 100% das meias-horas limitadas** de todos os 33 meses (contrato no teste `gnra_segue_a_formula_oficial`).
+- Fora da limitação, a GNRa é sempre nula.
+- Contra o detalhamento por usina (pares conjunto × meia-hora, set/2026): 219.264 de 219.264 casam; a flag de restrição coincide 100%; a GNRa calculada dá 3.462 GWh contra 3.459 GWh oficiais (+0,09%). O `max(…, 0)` precisa ser aplicado **no conjunto**: usina a usina dá +2,2%.
+- Nos meses consolidados, a referência é idêntica nas duas fontes (até 0,19%). A GNRa difere de −2,8% a +1,8%, porque a geração verificada do agregado **inclui usinas em teste**. Nos ~90 dias mais recentes, as duas fontes podem estar em versões diferentes da consolidação, porque a rotina dá 90 dias para revisões.
+- **A hipótese do `06` estava errada:** com a Referência Final, ela media só a parte ressarcível (REL). O "caso estranho do RS" era real.
+
+**Decisão**
+- Ingerir o conjunto agregado (`restricao_coff_eolica_tm`) como quarto conjunto: 33 arquivos, 120 MiB, 7,3 milhões de linhas, sem chave repetida e com um layout só. Ele usa o mesmo `ingest.py` e o mesmo executor `silver_mensal`.
+- O `mart_curtailment_mensal` passa a usar a **GNRa oficial**, com grão mês × subsistema × estado × **motivo**. O detalhamento por usina continua para análises por usina e para a reconciliação.
+- Testes novos: o contrato da fórmula (erro) e a reconciliação entre as duas fontes, só nos meses consolidados (aviso se a referência divergir mais de 0,5% ou a GNRa mais de 3%).
+
+**Testes: 71** (68 passam, 3 avisos esperados)
+- Os 2 avisos do D19 continuam.
+- **Aviso 3:** o mesmo `CJU_BA4ECLA` do aviso 1 aparece no agregado: 624 meias-horas (13 dias × 48) entre 06 e 18/11/2024, com 2.547 MWh de GNRa, e não existe na `dim_usina`.
+
+**Alternativa considerada:** calcular a energia cortada só pelo detalhamento, que já estava na silver. Fica a ~0,1–2% do oficial, mas **sem o motivo do corte**, que é a informação mais útil para a página.
+
+**Checagem de sanidade** (para revisar antes de publicar): a parcela do potencial eólico perdida por corte foi de 9,6% (abr–dez/2024) para ~19–20% em 2025 e 2026. O motivo predominante mudou de **confiabilidade elétrica** (61% do corte em 2024) para **energético** (63% em 2026), ou seja, sobra energia sem carga para absorvê-la. O Sul passou de 1,8% para 22,4% do potencial perdido em 2026.
+
+---
+
 ## Em aberto
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
-- [ ] **Fórmula de energia cortada:** validar na RO-AO.BR.13 antes do mart de curtailment (pendência do `06`).
+- [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
+- [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.

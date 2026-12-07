@@ -24,7 +24,7 @@ Pastas parecidas que **não** são as do projeto: `carga_energia_me` (carga mens
 ### Observações que valem para todos
 
 - **Arquivos do período corrente são reescritos com o mesmo nome.** O arquivo anual de 2026 e o mensal do mês aberto mudam sem mudar de nome → a ingestão incremental precisa comparar **ETag/Last-Modified**, não só o nome.
-- **Fuso:** todas as colunas de instante são `TIMESTAMP` sem fuso, e os dicionários oficiais não informam o fuso. **Premissa:** horário de Brasília (UTC−3, sem horário de verão desde 2019). Ver [Pendências](#pendências).
+- **Fuso:** todas as colunas de instante são `TIMESTAMP` sem fuso, e os dicionários oficiais não informam o fuso. Horário de Brasília (UTC−3, sem horário de verão desde 2019), **confirmado** para o constrained-off pela RO-AO.BR.13 (item 4.1).
 - **Unidade MWmed:** potência média no intervalo. Energia (MWh) = MWmed × duração do intervalo em horas (1 h na geração, 0,5 h no constrained-off e no CMO).
 - **Frescor diferente por fonte:** na coleta, carga ia até 02/10, EAR até 03/10 e CMO até 04/10.
 
@@ -90,8 +90,33 @@ Pastas parecidas que **não** são as do projeto: `carga_energia_me` (carga mens
 **Achados**
 - **`val_geracaoreferenciafinal`** só é calculada quando a restrição foi por indisponibilidade externa (REL). Nulo aqui significa "não se aplica", **não** dado faltante — não converter para zero.
 - **`flg_geracaorestrita = 1` sem referência** é comum (~700 mil linhas): houve restrição, mas não do tipo que gera ressarcimento.
-- **O JSON do dicionário desta pasta descreve outro layout** (`val_geracaolimitada`, `cod_razaorestricao`…), que não existe no arquivo `_detail`. Usar o PDF e o schema real.
-- **Fórmula de energia cortada (hipótese):** `max(val_geracaoreferenciafinal − val_geracaoverificada, 0) × 0,5` MWh. O `max(…, 0)` é necessário: há meias-horas com referência menor que a verificada. Com ela, o RS teria ~259 GWh cortados contra ~195 GWh gerados no mês, com conjuntos inteiros (ex.: `CJU_RSSVPA`) zerados e restritos nas 1.440 meias-horas. Validar antes de usar.
+- **O JSON do dicionário desta pasta descreve outro layout** (`val_geracaolimitada`, `cod_razaorestricao`…), que não existe no arquivo `_detail`: é o layout do conjunto agregado (`restricao_coff_eolica_tm`, seção abaixo). Usar o PDF e o schema real.
+- **`val_geracaoestimada` é a Geração de Referência:** o dicionário oficial (v1.5) a define como "estimativa de quanto a usina poderia gerar caso não houvesse limitação", calculada pela RO-AO.BR.13.
+- **Energia cortada (validada, D20):** `max(Σ estimada − Σ verificada, 0) × 0,5` MWh, **somando por conjunto antes do `max`**, nas meias-horas com `flg_geracaorestrita = 1`. Aplicar o `max` usina a usina infla o total em ~2%. A fonte oficial é a GNRa do conjunto agregado.
+- ~~Fórmula de energia cortada (hipótese): `max(val_geracaoreferenciafinal − verificada, 0)`~~. **Errada:** a referência final só existe para restrições por indisponibilidade externa (REL) e mede a parte ressarcível, não o corte total. O "caso estranho do RS" (259 GWh cortados contra 195 GWh gerados em set/2026) era real: o Sul perdeu 56% do potencial naquele mês, quase todo por REL.
+
+---
+
+## Constrained-off eólica: apuração por conjunto (agregado)
+
+Pasta `restricao_coff_eolica_tm`, arquivo `RESTRICAO_COFF_EOLICA_AAAA_MM.parquet` (mensal). Entrou no projeto no D20.
+
+- **Grão:** conjunto de usinas (`CJU_…`) ou usina Tipo I/II-B × meia-hora. **Chave:** `(din_instante, id_ons)`, sem repetição em abr/2024–dez/2026 (7,3 milhões de linhas, um layout só, instantes em INT96).
+- **O que tem a mais que o detalhamento:** geração limitada, disponibilidade, **GNRa** (energia cortada oficial), **motivo** da restrição e **origem** (local ou sistêmica).
+
+| Coluna | Tipo | Unidade | Observação |
+|---|---|---|---|
+| `val_geracao` | DOUBLE | MWmed | verificada; **inclui usinas em teste** (o detalhamento não) |
+| `val_geracaolimitada` | DOUBLE | MWmed | nulo = sem limitação; zero = o ONS mandou não gerar |
+| `val_disponibilidade` | DOUBLE | MWmed | disponibilidade eletromecânica |
+| `val_geracaoreferencia` | DOUBLE | MWmed | igual à soma da `val_geracaoestimada` das usinas do conjunto |
+| `val_geracaoreferenciafinal` | DOUBLE | MWmed | só em restrição REL; base do ressarcimento (ESS) |
+| `cod_razaorestricao` | VARCHAR | — | `ENE` energética, `CNF` confiabilidade, `REL` indisponibilidade externa, `PAR` parecer de acesso |
+| `cod_origemrestricao` | VARCHAR | — | `LOC` local, `SIS` sistêmica |
+| `val_geracaonaorealizadaapurada` | DOUBLE | MWmed | **GNRa** = `max(referência − verificada, 0)` nas meias-horas limitadas; nula fora delas |
+| `num_minutos_rel/cnf/ene/restricao` | INT | min | minutos de restrição por motivo na meia-hora |
+
+**Validação da GNRa (D20):** a fórmula bate 100% com o valor publicado em todos os meses (teste `gnra_segue_a_formula_oficial`). Contra o detalhamento por usina, a referência é idêntica nos meses consolidados (até 0,19%), e a GNRa difere até ~3% por causa das usinas em teste.
 
 ---
 
@@ -217,8 +242,8 @@ Para cruzar constrained-off com geração: agregar o constrained-off para **conj
 
 ## Pendências
 
-- [ ] **Fuso:** confirmar no PDF ou com o ONS se os instantes estão em horário de Brasília.
-- [ ] **Fórmula de corte:** validar `referência final − verificada` na RO-AO.BR.13 e explicar o caso do RS.
+- [x] **Fuso:** confirmado. A RO-AO.BR.13 (rev. 09, item 4.1) determina o registro em hora de Brasília (UTC−3).
+- [x] **Fórmula de corte:** validada contra a GNRa oficial (D20). A hipótese com a referência final estava errada, e o caso do RS era real.
 - [ ] **CMO:** investigar o pico de 31/08/2026 e a frequência de CMO zero antes de definir a faixa plausível.
 - [ ] **Série histórica:** repetir as checagens de chave e completude num mês de 2023 (os layouts podem ter mudado).
 - [ ] **Conjuntos sem par:** verificar `CJU_BAVBA` e `CJU_RNMNV` em outros meses da geração.

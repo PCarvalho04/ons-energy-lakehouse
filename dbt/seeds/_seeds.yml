@@ -17,3 +17,14 @@ seeds:
     columns:
       - name: combustivel
         data_tests: [unique, not_null]
+
+  - name: razoes_restricao
+    description: >
+      Motivos de restrição do constrained-off (RO-AO.BR.13, itens 3.14 a 3.17). Só a restrição REL
+      tem Geração de Referência Final, que o ONS envia à CCEE para o cálculo do ressarcimento (ESS).
+    config:
+      column_types:
+        base_de_ressarcimento: boolean
+    columns:
+      - name: cod_razao
+        data_tests: [unique, not_null]

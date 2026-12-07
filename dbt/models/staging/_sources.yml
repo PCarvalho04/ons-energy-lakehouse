@@ -14,6 +14,10 @@ sources:
         description: Geração por usina, uma linha por usina × hora (D11, D12, D17).
       - name: coff_eolica_semihoraria
         description: Constrained-off eólico por usina, uma linha por usina × meia-hora (D13, D14).
+      - name: coff_eolica_agregado_semihoraria
+        description: >
+          Apuração oficial do constrained-off eólico por conjunto (ou usina Tipo I) × meia-hora,
+          com a GNRa (energia cortada), o motivo e a origem de cada restrição (D20).
       - name: carga_diaria
         description: Carga por subsistema, uma linha por subsistema × dia.
         loaded_at_field: "data::timestamp"

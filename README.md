@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 53 testes) · infraestrutura em Terraform · próximo passo: site no Evidence
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 71 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · próximo passo: site no Evidence
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -37,8 +37,9 @@ uv run python ingestion/ingest.py           # ONS → bronze (só o que é novo 
 uv run python spark/jobs/silver_carga.py    # bronze → silver (Delta); arquivo anual pequeno, reescreve inteiro
 uv run python spark/jobs/silver_geracao.py       # incremental: só os meses novos ou alterados (D13, D17)
 uv run python spark/jobs/silver_coff_eolica.py   # idem; --dry-run lista o que faria, --full recria a tabela
+uv run python spark/jobs/silver_coff_eolica_agregado.py   # apuração oficial: energia cortada e motivo (D20)
 
-cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 53 testes
+cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 71 testes
 
 uv run pytest                               # testes das transformações (Spark local, sem MinIO)
 ```

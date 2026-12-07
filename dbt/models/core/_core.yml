@@ -81,3 +81,35 @@ models:
           - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
       - name: carga_mwmed
         data_tests: [not_null]
+
+  - name: dim_razao_restricao
+    columns:
+      - name: cod_razao
+        data_tests: [unique, not_null]
+
+  - name: fct_curtailment_semihorario
+    description: >
+      Apuração oficial do constrained-off eólico por conjunto (ou usina Tipo I) × meia-hora, com a
+      energia cortada (GNRa) e o motivo da restrição (D20).
+    data_tests:
+      - unique:
+          arguments: {column_name: "id_ons || '|' || din_instante"}
+    columns:
+      - name: id_subsistema
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_subsistema'), field: id_subsistema}}
+      - name: cod_razao
+        description: Se o ONS criar um motivo novo, este teste falha até ele entrar no seed razoes_restricao.csv.
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_razao_restricao'), field: cod_razao}}
+      - name: cod_origem
+        data_tests:
+          - accepted_values: {arguments: {values: ['LOC', 'SIS']}}
+      - name: id_ons
+        description: Conjunto ou usina; deve existir na geração (D4). Aviso, porque a geração pode atrasar.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_usina'), field: usina_id}
+              config: {severity: warn}

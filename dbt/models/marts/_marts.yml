@@ -14,16 +14,18 @@ models:
 
   - name: mart_curtailment_mensal
     description: >
-      Frequência de limitação das eólicas por mês × subsistema × estado (provisório). Um estado
-      pode ter usinas em dois subsistemas (a BA tem eólicas no NE e no SE). Sem energia cortada em MWh
-      até a fórmula ser validada; geracao_estimada_gwh não é o potencial cortado.
+      Energia eólica cortada por ordem do ONS (GNRa oficial) e geração verificada, por mês × subsistema
+      × estado × motivo (D20). Potencial = geração verificada + energia cortada. Um estado pode ter
+      usinas em dois subsistemas (a BA tem eólicas no NE e no SE).
     data_tests:
       - unique:
-          arguments: {column_name: "mes || id_subsistema || id_estado"}
+          arguments: {column_name: "mes || id_subsistema || id_estado || cod_razao"}
     columns:
-      - name: pct_restrita
+      - name: cod_razao
         data_tests:
-          - not_null
+          - accepted_values: {arguments: {values: ['ENE', 'CNF', 'REL', 'PAR', 'SEM']}}
+      - name: energia_cortada_gwh
+        data_tests: [not_null]
 
   - name: mart_demanda_diaria
     description: Carga por dia × subsistema com o calendário, para a página "Consumo".

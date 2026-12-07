@@ -87,7 +87,7 @@ Orquestração: Airflow · Ambiente: Docker Compose · Infra: Terraform · CI: G
 
 ## 4. Modelo de dados (gold — star schema, rascunho)
 
-> **Implementado no MVP** (D19 em `07`, código em `dbt/`): `dim_data`, `dim_subsistema`, `dim_fonte`, `dim_usina`, `fct_geracao_horaria`, `fct_coff_eolica_semihoraria`, `fct_carga_diaria` e os marts `mart_matriz_mensal`, `mart_curtailment_mensal` (provisório, sem MWh cortados) e `mart_demanda_diaria`. Reservatório e CMO entram na fase 2. O rascunho abaixo fica como referência do plano original.
+> **Implementado no MVP** (D19 e D20 em `07`, código em `dbt/`): `dim_data`, `dim_subsistema`, `dim_fonte`, `dim_usina`, `dim_razao_restricao`, `fct_geracao_horaria`, `fct_coff_eolica_semihoraria`, `fct_curtailment_semihorario`, `fct_carga_diaria` e os marts `mart_matriz_mensal`, `mart_curtailment_mensal` (energia cortada pela GNRa oficial do ONS, por motivo) e `mart_demanda_diaria`. Reservatório e CMO entram na fase 2. O rascunho abaixo fica como referência do plano original.
 
 ### Dimensões
 - `dim_tempo` — data, hora, dia da semana, mês, ano, feriado, estação.

@@ -1,0 +1,5 @@
+cod_razao,razao,descricao,base_de_ressarcimento
+ENE,Energética,Não havia carga para absorver a energia,false
+CNF,Confiabilidade elétrica,Proteção da rede sem que houvesse equipamento indisponível,false
+REL,Indisponibilidade externa,Equipamento fora das instalações da usina indisponível,true
+PAR,Parecer de acesso,Restrição já prevista no parecer de acesso da usina,false

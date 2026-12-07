@@ -19,3 +19,9 @@ datasets:
     pasta: restricao_coff_eolica_detail_tm
     arquivo: RESTRICAO_COFF_EOLICA_DETAIL
     particao: mensal
+
+  # Apuração oficial do ONS por conjunto (ou usina Tipo I): GNRa, motivo e origem da restrição (D20)
+  coff_eolica_agregado:
+    pasta: restricao_coff_eolica_tm
+    arquivo: RESTRICAO_COFF_EOLICA
+    particao: mensal
