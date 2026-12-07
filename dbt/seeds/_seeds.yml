@@ -9,14 +9,21 @@ seeds:
 
   - name: fontes
     description: >
-      Classificação dos combustíveis do ONS em fonte e grupo da matriz. "Resíduos Industriais"
+      Classificação dos combustíveis do ONS em fonte, grupo e categoria da matriz. "Resíduos Industriais"
       conta como não renovável por cautela (calor e gases de processo de origem fóssil em boa parte).
+      A categoria tem as 6 cores fixas do site: separa a biomassa (renovável) das térmicas não renováveis.
     config:
       column_types:
         renovavel: boolean
     columns:
       - name: combustivel
         data_tests: [unique, not_null]
+      - name: categoria
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Hidráulica', 'Eólica', 'Solar', 'Biomassa', 'Nuclear', 'Térmica não renovável']
 
   - name: razoes_restricao
     description: >

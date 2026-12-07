@@ -1,2 +1,2 @@
-select combustivel, fonte, grupo, renovavel
+select combustivel, fonte, grupo, categoria, renovavel
 from {{ ref('fontes') }}

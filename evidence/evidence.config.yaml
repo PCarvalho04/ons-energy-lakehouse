@@ -1,0 +1,45 @@
+# Setor Elétrico em Dados — Legacy Evidence 40.x, site estático no GitHub Pages (D18, D21)
+
+deployment:
+  basePath: /ons-energy-lakehouse   # nome do repositório no GitHub Pages
+
+appearance:
+  default: system      # segue o sistema; o leitor pode trocar
+  switcher: true
+
+# Cores fixas por significado, iguais em todas as páginas. Laranja sempre é energia perdida.
+theme:
+  colors:
+    primary:  { light: '#1F4E79', dark: '#8AB4E0' }
+    accent:   { light: '#C2410C', dark: '#F08A4B' }
+    base:     { light: '#FFFFFF', dark: '#0E1217' }
+    info:     { light: '#2F6DB5', dark: '#7FB0E8' }
+    positive: { light: '#1F7A4D', dark: '#4CC38A' }
+    warning:  { light: '#B7791F', dark: '#E3B341' }
+    negative: { light: '#B42318', dark: '#F2735E' }
+  colorPalettes:
+    default:   # subsistemas, na ordem SE/CO, S, NE, N
+      light: ['#1F3A5F', '#4A90C2', '#D08C2B', '#3E8E5E']
+      dark:  ['#7C9CC9', '#8CC3EA', '#EDB462', '#79C495']
+    fontes:    # Hidráulica, Eólica, Solar, Biomassa, Nuclear, Térmica não renovável
+      light: ['#2F6DB5', '#13897C', '#D99A00', '#5E8A2E', '#8E4F8A', '#6B5D52']
+      dark:  ['#6FA3E0', '#3CC4B3', '#F2C14E', '#9AC468', '#C98BC4', '#A89A8E']
+    motivos:   # Energético, Confiabilidade elétrica, Indisponibilidade externa, Parecer de acesso
+      light: ['#C2410C', '#3B4A9C', '#8A6FB8', '#8A939E']
+      dark:  ['#F08A4B', '#8C98E0', '#B9A3E0', '#B4BCC6']
+    anos:      # 2024, 2025, 2026 (ano corrente = primary)
+      light: ['#B8C2CC', '#6B7A89', '#1F4E79']
+      dark:  ['#4A5562', '#8E9BA8', '#8AB4E0']
+    geracao_corte:   # Gerada, Cortada
+      light: ['#13897C', '#C2410C']
+      dark:  ['#3CC4B3', '#F08A4B']
+  colorScales:
+    default:   # DataTable: % do potencial perdido
+      light: ['#FBEDE5', '#C2410C']
+      dark:  ['#3A1D10', '#F08A4B']
+
+plugins:
+  components:
+    '@evidence-dev/core-components': {}
+  datasources:
+    '@evidence-dev/duckdb': {}

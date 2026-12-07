@@ -9,6 +9,7 @@ select
     s.subsistema,
     f.fonte,
     f.grupo,
+    f.categoria,
     f.renovavel,
     sum(g.energia_mwh) / 1000                                        as energia_gwh,
     count(*)                                                         as horas_usina,

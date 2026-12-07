@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 71 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · próximo passo: site no Evidence
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 3 marts, 73 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence em construção (home e curtailment)
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -21,7 +21,7 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 | [docs/03-projeto.md](docs/03-projeto.md) | Especificação técnica: fonte de dados, arquitetura, modelo, qualidade, orquestração, estrutura do repo |
 | [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
 | [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
-| [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização, ingestão, silver incremental, duplicidade, infraestrutura como código e permissões |
+| [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização, ingestão, silver incremental, duplicidade, infraestrutura como código, permissões, energia cortada oficial e o site no Evidence |
 
 ## Como rodar
 
@@ -39,7 +39,11 @@ uv run python spark/jobs/silver_geracao.py       # incremental: só os meses nov
 uv run python spark/jobs/silver_coff_eolica.py   # idem; --dry-run lista o que faria, --full recria a tabela
 uv run python spark/jobs/silver_coff_eolica_agregado.py   # apuração oficial: energia cortada e motivo (D20)
 
-cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 71 testes
+cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 73 testes
+uv run python evidence/exportar_marts.py   # marts da gold → evidence/dados/*.parquet (D21)
+
+cd evidence && npm ci && npm run sources && npm run dev   # site local (Node 18+); npm run build gera o estático
+cd ..
 
 uv run pytest                               # testes das transformações (Spark local, sem MinIO)
 ```

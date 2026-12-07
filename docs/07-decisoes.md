@@ -407,8 +407,34 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 ---
 
+## D21 — Site no Legacy Evidence (40.x), com os marts exportados em Parquet
+
+**Data:** 07/12/2026
+
+**Contexto:** ao criar o projeto pelo template oficial, apareceu o Evidence novo (Core e Studio), que mudou de arquitetura. O SQL passou a rodar num servidor, e não mais no navegador. Hospedar por conta própria exige um container Docker ligado a um banco remoto (MotherDuck ou bucket S3), com login HTTP Basic por padrão. O Studio publica com acesso fechado por padrão. Isso quebra a premissa do D18: site estático, gratuito e público no GitHub Pages. A versão antiga, agora chamada "Legacy Evidence" (`@evidence-dev/evidence` 40.1.8, sem release desde fev/2026), continua gerando site estático com DuckDB-WASM.
+
+**Decisão**
+- O site usa o **Legacy Evidence 40.1.8**, com as versões fixadas no `package.json` e no `package-lock.json`. O `typescript` fica em **5.4.2**, porque o 7 quebra a instalação por dependência de pares.
+- `evidence/exportar_marts.py` copia os marts da gold para `evidence/dados/*.parquet` (~100 KiB), que vão para o repositório. O source `ons` é um DuckDB em memória que lê esses arquivos. Assim o build não depende do MinIO.
+- O tema segue o design: cores fixas por fonte, por motivo de corte, por subsistema e por ano, nos modos claro e escuro, com a fonte IBM Plex.
+- `seeds/fontes.csv` ganhou a coluna `categoria`, com as 6 categorias de cor fixa do site: a biomassa sai do grupo "Térmica" e as demais térmicas viram "Térmica não renovável". Isso soma 2 testes, e o total passa de 71 para 73.
+- Primeira entrega: home e página de curtailment. Matriz, demanda e metodologia vêm depois.
+
+**Limitações conhecidas (o Legacy Evidence não tem i18n)**
+- Números: a formatação é en-US. KPIs e textos em GWh usam strings já formatadas em pt-BR no SQL (`24.528`). Gráficos e tabelas usam inteiros sem separador de milhar, para não ficar "24,528", que em português se lê como decimal.
+- Datas: o eixo X dos gráficos mensais usa um `formatter` do ECharts com meses em português. O seletor de período, a busca da tabela, "On this page" e "Built with Evidence" continuam em inglês.
+
+**Alternativas consideradas**
+- **Evidence novo, hospedado por conta própria:** precisaria de container e banco remoto (custo e manutenção), e a sintaxe Markdoc obrigaria a reescrever o design.
+- **Outra ferramenta de site estático com DuckDB no navegador:** mantém o GitHub Pages, mas exige trocar o design pelos componentes de outra ferramenta.
+
+**Risco:** a linha legacy pode deixar de receber correções. Como o site é estático e as versões estão fixadas, o build continua reproduzível. Se o Legacy Evidence quebrar, as consultas SQL e os marts servem para qualquer outra ferramenta.
+
+---
+
 ## Em aberto
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
 - [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
+- [ ] **Site:** páginas de matriz, demanda e metodologia; workflow de deploy no GitHub Pages (D21).
 - [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.

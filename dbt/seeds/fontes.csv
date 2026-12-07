@@ -1,13 +1,13 @@
-combustivel,fonte,grupo,renovavel
-Hidráulica,Hidráulica,Hidráulica,true
-Eólica,Eólica,Eólica,true
-Fotovoltaica,Solar,Solar,true
-Biomassa,Biomassa,Térmica,true
-Gás,Gás natural,Térmica,false
-Carvão,Carvão,Térmica,false
-Óleo Combustível,Óleo,Térmica,false
-Óleo Diesel,Óleo,Térmica,false
-Multi-Combustível Diesel/Óleo,Óleo,Térmica,false
-Outras Multi-Combustível,Outras térmicas,Térmica,false
-Resíduos Industriais,Outras térmicas,Térmica,false
-Nuclear,Nuclear,Nuclear,false
+combustivel,fonte,grupo,categoria,renovavel
+Hidráulica,Hidráulica,Hidráulica,Hidráulica,true
+Eólica,Eólica,Eólica,Eólica,true
+Fotovoltaica,Solar,Solar,Solar,true
+Biomassa,Biomassa,Térmica,Biomassa,true
+Gás,Gás natural,Térmica,Térmica não renovável,false
+Carvão,Carvão,Térmica,Térmica não renovável,false
+Óleo Combustível,Óleo,Térmica,Térmica não renovável,false
+Óleo Diesel,Óleo,Térmica,Térmica não renovável,false
+Multi-Combustível Diesel/Óleo,Óleo,Térmica,Térmica não renovável,false
+Outras Multi-Combustível,Outras térmicas,Térmica,Térmica não renovável,false
+Resíduos Industriais,Outras térmicas,Térmica,Térmica não renovável,false
+Nuclear,Nuclear,Nuclear,Nuclear,false

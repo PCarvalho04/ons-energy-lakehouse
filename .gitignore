@@ -51,3 +51,6 @@ infra/terraform/.terraform/
 *.tfstate.*
 *.tfplan
 tfplan
+
+# Evidence: os marts exportados vão para o repositório (D18, D21); o resto é gerado
+!evidence/dados/*.parquet

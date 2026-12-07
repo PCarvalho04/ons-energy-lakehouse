@@ -1,0 +1,5 @@
+# Lê os Parquet exportados da gold por exportar_marts.py (D21). DuckDB em memória: não há banco aqui.
+name: ons
+type: duckdb
+options:
+  filename: ":memory:"
