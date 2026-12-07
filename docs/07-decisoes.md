@@ -436,5 +436,6 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
 - [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
-- [ ] **Site:** páginas de matriz, demanda e metodologia; workflow de deploy no GitHub Pages (D21).
+- [ ] **Site:** páginas de demanda e metodologia; workflow de deploy no GitHub Pages (D21).
+- [ ] **Biomassa com pouca cobertura:** o volume informado cai de ~900 para ~200 GWh/mês a partir de out/2025, e desde mai/2026 cerca de 72% das horas de biomassa vêm sem medição. Investigar se é mudança de modalidade das usinas, ou se a biomassa deve sair da matriz até a fonte se estabilizar. Por ora, a página de matriz avisa na nota da tabela.
 - [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.

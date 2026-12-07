@@ -86,6 +86,7 @@ Três perguntas sobre geração, desperdício e consumo de eletricidade, respond
         value=pct_renovavel
         title="Geração renovável · {renovavel[0].anos}"
         fmt=pct0
+        link="/matriz"
     />
     <BigValue
         data={potencial}
@@ -125,8 +126,8 @@ Destaque: as eólicas deixaram de gerar cerca de um quinto do que poderiam em 20
 [Quanto do potencial eólico o Brasil deixa de gerar? →](/curtailment)<br/>
 A perda dobrou desde 2024, e o motivo mudou.
 
-**02 · Matriz** <span class="text-base-content-muted">(em construção)</span><br/>
-De onde vem a eletricidade do Brasil, e quanto dela é renovável?<br/>
+**02 · Matriz**<br/>
+[De onde vem a eletricidade do Brasil, e quanto dela é renovável? →](/matriz)<br/>
 Geração por fonte e por subsistema.
 
 **03 · Demanda** <span class="text-base-content-muted">(em construção)</span><br/>
