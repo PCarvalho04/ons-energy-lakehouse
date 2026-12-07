@@ -13,7 +13,7 @@ where mes_completo
 
 **Atualização:** manual. O pipeline roda localmente, os marts são exportados para o repositório e o GitHub Actions faz o build e publica o site. Dados até {rodape_dados_ate[0].ate}.
 
-**Código:** [github.com/PCarvalho04/ons-energy-lakehouse](https://github.com/PCarvalho04/ons-energy-lakehouse)
+**Código:** [github.com/PCarvalho04/ons-energy-lakehouse](https://github.com/PCarvalho04/ons-energy-lakehouse) · [Metodologia](/metodologia)
 
 Feito com [Evidence](https://evidence.dev) · Pedro Carvalho · [LinkedIn](https://www.linkedin.com/in/pedro-carvalho-429945257)
 

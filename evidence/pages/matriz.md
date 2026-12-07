@@ -307,7 +307,7 @@ Cada região depende de fontes diferentes. O Nordeste é o único subsistema em 
 </DataTable>
 
 <p class="text-sm text-base-content-muted">
-* Ano parcial: 2024 começa em abril; o ano corrente vai até o último mês completo. Valores em TWh. A solar inclui só as usinas despachadas pelo ONS: a geração distribuída (painéis em telhados) fica de fora.<br/>
+* Ano parcial: 2024 começa em abril; o ano corrente vai até o último mês completo. Valores em TWh. A solar inclui a micro e minigeração distribuída (painéis em telhados), que o ONS publica agregada por estado. Mais detalhes na [metodologia](/metodologia).<br/>
 A queda da biomassa reflete a cobertura do dado, não necessariamente a geração: desde maio de 2026, cerca de 72% das horas de biomassa vêm sem medição na fonte, e o volume informado já cai a partir de outubro de 2025.
 </p>
 

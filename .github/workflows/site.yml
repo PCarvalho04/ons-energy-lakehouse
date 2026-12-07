@@ -1,0 +1,66 @@
+# Site no Evidence → GitHub Pages (D18, D21)
+#
+# Os marts já estão no repositório (evidence/dados/*.parquet, gerados por evidence/exportar_marts.py),
+# então o build não precisa do pipeline nem do MinIO: só Node.
+#
+# Pré-requisito (uma vez): Settings → Pages → Source = "GitHub Actions".
+# Em pull requests, só valida o build (falha se alguma consulta SQL das páginas quebrar).
+
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ['evidence/**', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['evidence/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evidence
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: evidence/package-lock.json
+
+      - run: npm ci
+
+      # Lê os Parquet de evidence/dados/ com o DuckDB
+      - run: npm run sources
+
+      # build:strict falha se alguma consulta SQL de página der erro
+      - run: npm run build:strict
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: evidence/build
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

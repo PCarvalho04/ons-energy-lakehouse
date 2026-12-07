@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence (home, curtailment, matriz e demanda; falta o deploy)
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence com deploy no GitHub Pages pelo GitHub Actions (publica quando o repositório ficar público)
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -43,6 +43,7 @@ cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (Duck
 uv run python evidence/exportar_marts.py   # marts da gold → evidence/dados/*.parquet (D21)
 
 cd evidence && npm ci && npm run sources && npm run dev   # site local (Node 18+); npm run build gera o estático
+# publicação: push em main com mudanças em evidence/ → .github/workflows/site.yml faz o build e publica no GitHub Pages
 cd ..
 
 uv run pytest                               # testes das transformações (Spark local, sem MinIO)
