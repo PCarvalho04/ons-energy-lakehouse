@@ -86,7 +86,7 @@ group by all
 
 ```sql sul
 -- Evento: os conjuntos Santa Vitória do Palmar e Marmeleiro 2 (RS) ficaram desligados de 06/08 a 01/11/2026
--- por indisponibilidade externa. No RS, quase todo o corte por esse motivo em 2026 vem desse evento,
+-- por indisponibilidade externa (dsc_restricao do ONS: desligamento da LT 525 kV Povo Novo / Marmeleiro C2, D22). No RS, quase todo o corte por esse motivo em 2026 vem desse evento,
 -- e a geração verificada nessas meias-horas foi zero: tirá-lo do numerador e do denominador dá o Sul "sem o evento".
 with ultimo as (select max(ano) as ano from ${por_ano_subsistema_fixo}),
 evento as (
@@ -349,7 +349,7 @@ Só os cortes por <b>indisponibilidade externa</b> dão direito a ressarcimento.
 
 {#if sul[0].ano == 2026}
 
-O Nordeste concentra o volume. No Sul, a parcela perdida foi de cerca de {sul[0].pct_2024_txt} em 2024 para {sul[0].pct_txt} em 2026, mas a maior parte veio de um único evento. Os conjuntos eólicos Santa Vitória do Palmar e Marmeleiro 2, no extremo sul do RS, ficaram desligados de 6 de agosto a 1º de novembro de 2026 por indisponibilidade da transmissão. Juntos, eles somam cerca de 800 MW: havia vento, mas não havia linha para escoar a energia. Sem esse evento, o Sul teria perdido cerca de {sul[0].pct_sem_evento_txt} do potencial, uma alta puxada pelo motivo energético.
+O Nordeste concentra o volume. No Sul, a parcela perdida foi de cerca de {sul[0].pct_2024_txt} em 2024 para {sul[0].pct_txt} em 2026, mas a maior parte veio de um único evento. Os conjuntos eólicos Santa Vitória do Palmar e Marmeleiro 2, no extremo sul do RS, ficaram desligados de 6 de agosto a 1º de novembro de 2026. Segundo o ONS, o motivo foi o desligamento da linha de transmissão de 525 kV Povo Novo – Marmeleiro (circuito 2). Juntos, os dois conjuntos somam cerca de 800 MW: havia vento, mas não havia linha para escoar a energia. Sem esse evento, o Sul teria perdido cerca de {sul[0].pct_sem_evento_txt} do potencial, uma alta puxada pelo motivo energético.
 
 {:else}
 
