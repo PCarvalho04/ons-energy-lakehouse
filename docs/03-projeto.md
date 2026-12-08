@@ -184,7 +184,7 @@ ons-energy-lakehouse/
 - [ ] `docker compose up` sobe tudo e o pipeline roda de ponta a ponta.
 - [ ] Backfill abr/2024 → hoje concluído; incremental diário funcionando.
 - [ ] Testes de qualidade passando no CI.
-- [ ] Site público no Evidence (GitHub Pages), com uma página por pergunta de negócio.
+- [x] Site público no Evidence (GitHub Pages), com uma página por pergunta de negócio.
 - [ ] Seção **Projects** adicionada nos currículos PT/EN e no LinkedIn.
 
 ## 10. Próximos passos imediatos

@@ -2,7 +2,7 @@
 
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence com deploy no GitHub Pages pelo GitHub Actions (publica quando o repositório ficar público)
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence publicado no GitHub Pages pelo GitHub Actions: **[pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/)**
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe

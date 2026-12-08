@@ -437,7 +437,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
 - [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
-- [ ] **Publicar o site:** o workflow `.github/workflows/site.yml` está pronto (valida o build em PR e publica em push no `main`). Falta tornar o repositório público e ativar o Pages (Settings → Pages → Source = GitHub Actions).
+- [x] **Publicar o site:** repositório público e Pages ativado em 08/12/2026. O workflow `.github/workflows/site.yml` valida o build em PR e publica em push no `main`: [pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/).
 - [ ] **"Outras Multi-Combustível" das Pequenas Usinas (Tipo III):** ~13 TWh/ano (~2,5% da geração), agregado por estado e sem detalhe do combustível, classificado como não renovável. Se parte for biomassa, a parcela renovável real é maior. A metodologia do site registra a limitação. A geração distribuída (Pequenas Usinas MMGD, ~59 TWh de solar em 2025) já está incluída na solar.
 - [ ] **Biomassa com pouca cobertura:** o volume informado cai de ~900 para ~200 GWh/mês a partir de out/2025, e desde mai/2026 cerca de 72% das horas de biomassa vêm sem medição. Investigar se é mudança de modalidade das usinas, ou se a biomassa deve sair da matriz até a fonte se estabilizar. Por ora, a página de matriz avisa na nota da tabela.
 - [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.
