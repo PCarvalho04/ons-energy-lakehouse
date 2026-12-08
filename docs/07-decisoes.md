@@ -403,7 +403,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 **Alternativa considerada:** calcular a energia cortada só pelo detalhamento, que já estava na silver. Fica a ~0,1–2% do oficial, mas **sem o motivo do corte**, que é a informação mais útil para a página.
 
-**Checagem de sanidade** (para revisar antes de publicar): a parcela do potencial eólico perdida por corte foi de 9,6% (abr–dez/2024) para ~19–20% em 2025 e 2026. O motivo predominante mudou de **confiabilidade elétrica** (61% do corte em 2024) para **energético** (63% em 2026), ou seja, sobra energia sem carga para absorvê-la. O Sul passou de 1,8% para 22,4% do potencial perdido em 2026.
+**Checagem de sanidade** (para revisar antes de publicar): a parcela do potencial eólico perdida por corte foi de 9,6% (abr–dez/2024) para ~19–20% em 2025 e 2026. O motivo predominante mudou de **confiabilidade elétrica** (61% do corte em 2024) para **energético** (63% em 2026), ou seja, sobra energia sem carga para absorvê-la. O Sul passou de 1,8% para 22,4% do potencial perdido em 2026; a maior parte vem de um único evento (D22).
 
 ---
 
@@ -433,6 +433,26 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 ---
 
+## D22 — O salto do Sul em 2026 é um evento, não uma tendência
+
+**Data:** 08/12/2026
+
+**Contexto:** a página de curtailment destacava o Sul, que passou de ~2% para 22% do potencial eólico perdido em 2026. No RS, o motivo predominante era **indisponibilidade externa** (`REL`), o único com direito a ressarcimento. Antes de usar o número num post, era preciso saber de onde ele vinha.
+
+**O que os dados mostram** (`fct_curtailment_semihorario`)
+- Do corte `REL` no RS, 99,9% vem de dois conjuntos: **Santa Vitória do Palmar** (`CJU_RSSVPA`, 562 GWh) e **Marmeleiro 2** (`CJU_RSMRO2`, 254 GWh). Os dois ficam no extremo sul do estado.
+- O desligamento durou de **06/08/2026 17:00 a 01/11/2026 11:00**, cerca de 87 dias. Começou na mesma meia-hora nos dois conjuntos e não teve interrupções. A geração verificada foi **zero** em setembro e outubro, enquanto a referência seguia em até ~590 MW e ~207 MW: havia vento, mas as usinas estavam desconectadas. O ONS marcou a origem como local (`LOC`).
+- Depois de 01/11, as usinas voltaram com no máximo ~184 MW e ~89 MW, e o corte passou a ser quase todo energético.
+- Impacto em 2026: o evento responde por 815 dos 1.254 GWh cortados no Sul (65%). Sem ele, o potencial perdido fica em **9,2%** no Sul (e não 22,3%), 9,0% no RS (e não 23,5%) e 19,7% no Brasil (e não 20,2%).
+
+**Causa provável, não confirmada:** o início coincide com o ciclone extratropical de 06–07/08/2026. Ele derrubou torres de transmissão da Axia Energia na Lagoa Mirim e deixou Santa Vitória do Palmar e o Chuí sem energia ([A Hora do Sul](https://ahoradosul.com.br/conteudos/2026/08/07/extremo-sul-esta-praticamente-incomunicavel-apos-passagem-do-ciclone/), [Canal Solar](https://canalsolar.com.br/ciclone-torres-de-transmissao-rio-grande-do-sul/)). Em 21/09/2026, outra torre de 525 kV da Axia caiu entre Vila da Quinta e Taim ([A Hora do Sul](https://ahoradosul.com.br/conteudos/2026/09/21/queda-de-torre-deixa-quase-14-mil-consumidores-sem-energia-em-santa-vitoria-do-palmar-e-chui/)). Em set/2025, a queda de torres da LT 525 kV Marmeleiro 2 – Santa Vitória do Palmar 2 já tinha parado eólicas da região ([CanalEnergia](https://www.canalenergia.com.br/noticias/53322412/queda-de-torres-causa-apagao-em-santa-vitoria-do-palmar-no-rs)). Nenhuma dessas matérias cita as usinas em 2026. Para confirmar, a fonte é o IPDO do ONS de 06–07/08/2026 e de ~01/11/2026.
+
+**Decisão**
+- O KPI do Sul continua no site, mas o texto conta o evento: os 65% do corte e o potencial perdido sem ele (~9%). A consulta `sul` calcula os dois números a partir do mart (RS × `REL` × ago–nov/2026). O site não atribui a causa ao ciclone enquanto o ONS não confirmar.
+- O texto do evento só aparece quando o ano mais recente é 2026. Em 2027, a página volta ao texto genérico.
+
+---
+
 ## Em aberto
 
 - [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
@@ -440,4 +460,5 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 - [x] **Publicar o site:** repositório público e Pages ativado em 08/12/2026. O workflow `.github/workflows/site.yml` valida o build em PR e publica em push no `main`: [pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/).
 - [ ] **"Outras Multi-Combustível" das Pequenas Usinas (Tipo III):** ~13 TWh/ano (~2,5% da geração), agregado por estado e sem detalhe do combustível, classificado como não renovável. Se parte for biomassa, a parcela renovável real é maior. A metodologia do site registra a limitação. A geração distribuída (Pequenas Usinas MMGD, ~59 TWh de solar em 2025) já está incluída na solar.
 - [ ] **Biomassa com pouca cobertura:** o volume informado cai de ~900 para ~200 GWh/mês a partir de out/2025, e desde mai/2026 cerca de 72% das horas de biomassa vêm sem medição. Investigar se é mudança de modalidade das usinas, ou se a biomassa deve sair da matriz até a fonte se estabilizar. Por ora, a página de matriz avisa na nota da tabela.
+- [x] **Salto do Sul em 2026:** investigado (D22). É o desligamento de Santa Vitória do Palmar e Marmeleiro 2. Falta confirmar a causa no IPDO do ONS.
 - [ ] **Constrained-off solar:** mesmo par de conjuntos (`restricao_coff_fotovoltaica_tm` e `_detail_tm`); entra pelo mesmo caminho do D20 na fase 2.

@@ -85,7 +85,17 @@ group by all
 ```
 
 ```sql sul
-with ultimo as (select max(ano) as ano from ${por_ano_subsistema_fixo})
+-- Evento: os conjuntos Santa Vitória do Palmar e Marmeleiro 2 (RS) ficaram desligados de 06/08 a 01/11/2026
+-- por indisponibilidade externa. No RS, quase todo o corte por esse motivo em 2026 vem desse evento,
+-- e a geração verificada nessas meias-horas foi zero: tirá-lo do numerador e do denominador dá o Sul "sem o evento".
+with ultimo as (select max(ano) as ano from ${por_ano_subsistema_fixo}),
+evento as (
+    select sum(energia_cortada_gwh) as gwh
+    from ons.curtailment
+    where mes_completo
+      and id_estado = 'RS' and cod_razao = 'REL'
+      and mes between '2026-08-01' and '2026-11-01'
+)
 select
     a.ano,
     a.pct_perdido,
@@ -93,8 +103,12 @@ select
     format('{:.0f}', 100 * b.pct_perdido) || '%'              as pct_2024_txt,
     format('{:.0f}', 100 * a.pct_perdido) || '%'              as pct_txt,
     replace(format('{:,.0f}', a.cortada_gwh), ',', '.')       as sul_gwh_txt,
-    replace(format('{:,.0f}', ne.cortada_gwh), ',', '.')      as ne_gwh_txt
+    replace(format('{:,.0f}', ne.cortada_gwh), ',', '.')      as ne_gwh_txt,
+    format('{:.0f}', 100 * e.gwh / a.cortada_gwh) || '%'      as pct_evento_txt,
+    format('{:.0f}', 100 * (a.cortada_gwh - e.gwh) / (a.cortada_gwh / a.pct_perdido - e.gwh)) || '%'
+                                                              as pct_sem_evento_txt
 from ${por_ano_subsistema_fixo} as a
+cross join evento as e
 join ${por_ano_subsistema_fixo} as b  on b.subsistema = a.subsistema and b.ano = 2024
 join ${por_ano_subsistema_fixo} as ne on ne.subsistema = 'Nordeste' and ne.ano = a.ano
 where a.subsistema = 'Sul' and a.ano = (select ano from ultimo)
@@ -274,12 +288,12 @@ Desde abril de 2024, o ONS registra quanto as usinas eólicas deixaram de gerar 
         comparisonFmt='+0" p.p.";-0" p.p."'
         comparisonTitle="vs 2024"
         downIsGood=true
-        description="Fixo: não segue os filtros."
+        description="Fixo: não segue os filtros. Em 2026, inclui o desligamento dos conjuntos Santa Vitória do Palmar e Marmeleiro 2 (RS), de agosto a novembro."
     />
 </Grid>
 
 <p class="text-sm text-base-content-muted mb-6">
-No Sul, os {sul[0].pct_txt} de {sul[0].ano} equivalem a {sul[0].sul_gwh_txt} GWh cortados. No Nordeste, foram {sul[0].ne_gwh_txt} GWh.
+No Sul, os {sul[0].pct_txt} de {sul[0].ano} equivalem a {sul[0].sul_gwh_txt} GWh cortados{#if sul[0].ano == 2026}, {sul[0].pct_evento_txt} deles num único evento no RS (veja abaixo){/if}. No Nordeste, foram {sul[0].ne_gwh_txt} GWh.
 </p>
 
 A perda dobrou: de cerca de {historia[0].pct_2024} do potencial em 2024 para {historia[0].pct_2025} em 2025 e {historia[0].pct_atual} em {historia[0].ano_atual}.
@@ -333,7 +347,15 @@ O motivo mudou. Em 2024, {historia[0].cnf_2024} do corte era por confiabilidade 
 Só os cortes por <b>indisponibilidade externa</b> dão direito a ressarcimento. Nos demais motivos, a perda fica com o gerador.
 </Alert>
 
-O Nordeste concentra o volume. O salto mais forte, porém, foi no Sul: de cerca de {sul[0].pct_2024_txt} para {sul[0].pct_txt} do potencial em {sul[0].ano}.
+{#if sul[0].ano == 2026}
+
+O Nordeste concentra o volume. No Sul, a parcela perdida foi de cerca de {sul[0].pct_2024_txt} em 2024 para {sul[0].pct_txt} em 2026, mas a maior parte veio de um único evento. Os conjuntos eólicos Santa Vitória do Palmar e Marmeleiro 2, no extremo sul do RS, ficaram desligados de 6 de agosto a 1º de novembro de 2026 por indisponibilidade da transmissão. Juntos, eles somam cerca de 800 MW: havia vento, mas não havia linha para escoar a energia. Sem esse evento, o Sul teria perdido cerca de {sul[0].pct_sem_evento_txt} do potencial, uma alta puxada pelo motivo energético.
+
+{:else}
+
+O Nordeste concentra o volume. No Sul, a parcela perdida foi de cerca de {sul[0].pct_2024_txt} em 2024 para {sul[0].pct_txt} em {sul[0].ano}.
+
+{/if}
 
 <BarChart
     data={subsistema_ano}
