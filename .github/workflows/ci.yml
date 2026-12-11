@@ -1,0 +1,52 @@
+# CI do pipeline: lint, testes das transformações e validação do projeto dbt.
+#
+# O `dbt build` lê a silver no MinIO, então roda só localmente. Aqui o `dbt parse` confere
+# o que dá para conferir sem dados: SQL compilável, refs, sources e YAML dos testes.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # O PySpark precisa de Java 17
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+
+      - run: uv sync --locked
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Testes das transformações (Spark local, sem MinIO)
+        run: uv run pytest
+
+      - name: Validação do projeto dbt
+        working-directory: dbt
+        env:
+          # Credenciais fictícias: o parse não conecta no MinIO, só precisa que as variáveis existam
+          LEITURA_ACCESS_KEY: ci
+          LEITURA_SECRET_KEY: ci
+          MINIO_ENDPOINT: http://localhost:9000
+        run: uv run dbt parse --profiles-dir .

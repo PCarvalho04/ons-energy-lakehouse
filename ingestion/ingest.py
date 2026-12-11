@@ -16,7 +16,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
@@ -126,7 +126,8 @@ def ingerir(nome, cfg, ons, bronze, dry_run):
             continue
 
         status = "ALTERADO" if anterior else "NOVO"
-        print(f"  {status:<8} {arquivo_fonte}  ({tamanho(obj['Size'])}, modificado em {obj['LastModified']:%Y-%m-%d %H:%M})")
+        modificado = f"{obj['LastModified']:%Y-%m-%d %H:%M}"
+        print(f"  {status:<8} {arquivo_fonte}  ({tamanho(obj['Size'])}, modificado em {modificado})")
         if anterior:
             alterados += 1
         else:
@@ -135,7 +136,7 @@ def ingerir(nome, cfg, ons, bronze, dry_run):
         if dry_run:
             continue
 
-        ingerido_em = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        ingerido_em = datetime.now(UTC).isoformat(timespec="seconds")
         destino = chave_bronze(nome, arquivo_fonte, ano, mes)
         copiar(ons, bronze, bucket_fonte, obj, bucket_bronze, destino, ingerido_em)
 

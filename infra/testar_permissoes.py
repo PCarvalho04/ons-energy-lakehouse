@@ -82,7 +82,11 @@ def limpar(admin):
 
 def main():
     admin = cliente(os.environ["MINIO_ROOT_USER"], os.environ["MINIO_ROOT_PASSWORD"])
-    todas = {**operacoes(BRONZE), **operacoes(SILVER), "criar bucket": lambda s3: s3.create_bucket(Bucket="nao-deveria-existir")}
+    todas = {
+        **operacoes(BRONZE),
+        **operacoes(SILVER),
+        "criar bucket": lambda s3: s3.create_bucket(Bucket="nao-deveria-existir"),
+    }
     erros = 0
     try:
         for nome, esperado in ESPERADO.items():
