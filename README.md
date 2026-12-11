@@ -1,8 +1,10 @@
 # ONS Energy Lakehouse
 
+[![CI](https://github.com/PCarvalho04/ons-energy-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/PCarvalho04/ons-energy-lakehouse/actions/workflows/ci.yml) [![Site](https://github.com/PCarvalho04/ons-energy-lakehouse/actions/workflows/site.yml/badge.svg)](https://github.com/PCarvalho04/ons-energy-lakehouse/actions/workflows/site.yml)
+
 Lakehouse de dados do **setor elétrico brasileiro** construído com as tecnologias mais pedidas em vagas de **Engenharia de Dados Pleno** — e documentado publicamente numa série de posts no LinkedIn.
 
-> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 77 testes; energia cortada validada contra o ONS) · infraestrutura em Terraform · site no Evidence publicado no GitHub Pages pelo GitHub Actions: **[pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/)**
+> **Status:** ingestão incremental → bronze · silver em Delta (incremental por mês) · gold com dbt + DuckDB (star schema e 4 marts, 57 testes do dbt; energia cortada validada contra o ONS) · infraestrutura em Terraform · CI com ruff, pytest e dbt parse · site no Evidence publicado no GitHub Pages pelo GitHub Actions: **[pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/)**
 > **Autor:** Pedro Carvalho — [linkedin.com/in/pedro-carvalho-429945257](https://www.linkedin.com/in/pedro-carvalho-429945257)
 
 ## Por que este projeto existe
@@ -19,7 +21,6 @@ O tema (energia) foi escolhido por ser **atual, técnico e neutro** — sem conf
 |---|---|
 | [docs/02-pesquisa-mercado.md](docs/02-pesquisa-mercado.md) | Pesquisa das 45 vagas pleno: metodologia, tecnologias mais pedidas e lacunas |
 | [docs/03-projeto.md](docs/03-projeto.md) | Especificação técnica: fonte de dados, arquitetura, modelo, qualidade, orquestração, estrutura do repo |
-| [docs/05-preparacao-e-handoff.md](docs/05-preparacao-e-handoff.md) | Checklist antes de codar, ambiente Linux, criação do repositório e pendências |
 | [docs/06-dicionario-dados.md](docs/06-dicionario-dados.md) | Dicionário dos 6 conjuntos do ONS: pastas, grão, chaves, colunas, unidades e ligações entre conjuntos |
 | [docs/07-decisoes.md](docs/07-decisoes.md) | Registro de decisões: MVP, backfill, grão do curtailment, chaves, padronização, ingestão, silver incremental, duplicidade, infraestrutura como código, permissões, energia cortada oficial e o site no Evidence |
 
@@ -39,7 +40,7 @@ uv run python spark/jobs/silver_geracao.py       # incremental: só os meses nov
 uv run python spark/jobs/silver_coff_eolica.py   # idem; --dry-run lista o que faria, --full recria a tabela
 uv run python spark/jobs/silver_coff_eolica_agregado.py   # apuração oficial: energia cortada e motivo (D20)
 
-cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 77 testes
+cd dbt && uv run --env-file ../.env dbt build && cd ..   # silver → gold (DuckDB) + 57 testes
 uv run python evidence/exportar_marts.py   # marts da gold → evidence/dados/*.parquet (D21)
 
 cd evidence && npm ci && npm run sources && npm run dev   # site local (Node 18+); npm run build gera o estático
@@ -47,6 +48,7 @@ cd evidence && npm ci && npm run sources && npm run dev   # site local (Node 18+
 cd ..
 
 uv run pytest                               # testes das transformações (Spark local, sem MinIO)
+uv run ruff check .                         # lint (também roda no CI)
 ```
 
 Console do MinIO: http://localhost:9001 (usuário e senha do `.env`).
@@ -65,11 +67,15 @@ SILVER  (Delta Lake — limpo e padronizado)
    ▼
 GOLD    (star schema) ──► Evidence (site público no GitHub Pages)
 
-Airflow orquestra · Docker Compose sobe tudo · GitHub Actions faz CI
+Docker Compose sobe o MinIO · Terraform cria buckets e usuários · GitHub Actions: CI (ruff, pytest, dbt parse) e deploy do site
 ```
 
 ## Stack
 
-Python · SQL · PySpark · Delta Lake · dbt (DuckDB) · Airflow · MinIO/AWS S3 · Terraform · Docker Compose · GitHub Actions · Evidence
+Python · SQL · PySpark · Delta Lake · dbt (DuckDB) · MinIO (S3) · Terraform · Docker Compose · GitHub Actions · Evidence
 
-Fase 2 (bônus): mesmo pipeline no **Databricks**.
+## Próximos passos
+
+- **Orquestração com Airflow:** hoje as etapas rodam em sequência pela linha de comando (seção "Como rodar"); a DAG planejada está na seção 6 do [`03-projeto.md`](docs/03-projeto.md).
+- **Constrained-off solar**, reservatórios (EAR) e custo marginal (CMO).
+- **Fase 2:** o mesmo pipeline no **Databricks**.

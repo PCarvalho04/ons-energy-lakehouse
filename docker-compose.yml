@@ -1,8 +1,7 @@
 # ONS Energy Lakehouse — ambiente local
 #
-# Os serviços entram por fase (ver docs/05, seção 2):
-#   - storage (MinIO): sempre ligado, sem profile
-#   - airflow: entra depois, no seu profile (o Spark roda local, fora do compose)
+# Hoje o compose sobe só o MinIO. O Spark roda em modo local, fora do compose,
+# e o Airflow (próxima etapa) entra num profile próprio para não pesar no dia a dia.
 #
 # Os buckets não são criados aqui: quem cuida deles é o Terraform (infra/terraform, D15).
 #

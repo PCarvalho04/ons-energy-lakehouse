@@ -70,14 +70,6 @@ Base do **post #1** da série e da escolha das tecnologias do projeto.
 
 ---
 
-## Achados de vagas específicas (referência)
-
-- **FullStack (LatAm):** Python, PostgreSQL, dbt, Airbyte, S3/Lambda/Step Functions, Docker, GitHub Actions, 4+ anos, inglês avançado.
-- **CI&T Data Developer:** Python, APIs REST, SQL, AWS, microsserviços; diferencial IA generativa, RAG, LangChain.
-- **Serasa Analytics Engineer:** SQL/Python, Spark/Databricks, Airflow, modelagem bronze/silver/gold, testes de qualidade, CI/CD.
-- **Stefanini:** Airflow (MWAA), Spark, Glue, Redshift, arquitetura medalhão.
-- **Escale:** esteira S3 → Databricks/Airflow → dbt.
-
-### Sobre ferramentas de nicho
+## Sobre ferramentas de nicho
 - **dbt:** muito pedido (31%) e padrão de mercado para transformação ELT; curva curta para quem domina SQL.
 - **Airbyte:** nicho (apareceu em 1 vaga); aprender o conceito de ingestão com conectores, não a ferramenta.
