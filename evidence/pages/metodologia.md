@@ -52,7 +52,7 @@ O ONS classifica cada restrição de geração em um de quatro motivos (procedim
 
 1. **Ingestão (Python):** baixa só os arquivos novos ou alterados do bucket do ONS e guarda o dado bruto na camada bronze (MinIO, compatível com S3).
 2. **Tratamento (PySpark + Delta Lake):** padroniza tipos, fusos, nomes e chaves na camada silver, processando só os meses novos ou alterados. Linhas duplicadas vão para quarentena.
-3. **Modelagem (dbt + DuckDB):** star schema e uma tabela por página na camada gold, com 77 testes de qualidade (chaves, relacionamentos, frescor, completude e o contrato da fórmula do corte).
+3. **Modelagem (dbt + DuckDB):** star schema e uma tabela por página na camada gold, com 57 testes de qualidade (chaves, relacionamentos, frescor, completude e o contrato da fórmula do corte).
 4. **Site (Evidence):** as tabelas das páginas são exportadas em Parquet, e o Evidence gera um site estático em que as consultas SQL rodam no navegador. O GitHub Actions faz o build e publica no GitHub Pages.
 
 A atualização é manual: o pipeline roda localmente, e um novo build publica os dados mais recentes. O código está em [github.com/PCarvalho04/ons-energy-lakehouse](https://github.com/PCarvalho04/ons-energy-lakehouse).
