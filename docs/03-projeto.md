@@ -68,7 +68,7 @@ Complementares (opcionais): `geracao-termica-despacho-2`, `intercambio-nacional`
                ▼
           Evidence (site estático no GitHub Pages)
 
-Orquestração: Airflow · Ambiente: Docker Compose · Infra: Terraform · CI: GitHub Actions
+Ambiente: Docker Compose · Infra: Terraform · CI: GitHub Actions · Orquestração: Airflow (próxima etapa)
 ```
 
 ### Decisões técnicas
@@ -78,7 +78,7 @@ Orquestração: Airflow · Ambiente: Docker Compose · Infra: Terraform · CI: G
 | Processamento | **PySpark** | 49% das vagas | Databricks (fase 2) |
 | Formato silver | **Delta Lake** | Padrão lakehouse; ACID, time travel | Iceberg |
 | Transformação gold | **dbt-duckdb** | Leve, local, lê Delta/Parquet | dbt-databricks / dbt-snowflake (troca de adapter = post bônus) |
-| Orquestração | **Airflow** | 40% das vagas | MWAA / Databricks Workflows |
+| Orquestração | **Airflow** (próxima etapa; hoje as etapas rodam pela linha de comando) | 40% das vagas | MWAA / Databricks Workflows |
 | BI | **Evidence** (substituiu o Metabase, D18) | Painel em SQL + Markdown, versionado; site público no GitHub Pages | Metabase / Power BI / Superset |
 | Infraestrutura | **Terraform** (D15) | IaC; buckets e usuários do MinIO | CloudFormation / CDK |
 | CI | **GitHub Actions** | Já conheço; 44% pedem CI/CD | — |
@@ -124,9 +124,11 @@ Orquestração: Airflow · Ambiente: Docker Compose · Infra: Terraform · CI: G
 
 ---
 
-## 6. Orquestração (Airflow)
+## 6. Orquestração (Airflow) — próxima etapa
 
-DAG `ons_lakehouse_daily`:
+> Ainda não implementada: hoje as etapas rodam em sequência pela linha de comando (ver README). O incremental por manifesto e o backfill mês a mês já existem na ingestão e nos jobs Spark; falta a DAG que os encadeia.
+
+DAG planejada `ons_lakehouse_daily`:
 ```
 check_new_files → ingest_bronze → spark_silver → dbt_run_gold → dbt_test → (notify)
 ```
@@ -136,33 +138,35 @@ check_new_files → ingest_bronze → spark_silver → dbt_run_gold → dbt_test
 
 ---
 
-## 7. Estrutura do repositório (proposta)
+## 7. Estrutura do repositório
 
 ```
 ons-energy-lakehouse/
 ├── README.md
 ├── docs/                      # estes documentos
-├── docker-compose.yml         # minio (airflow entra depois)
+├── docker-compose.yml         # MinIO
 ├── infra/                     # Terraform: buckets e usuários do MinIO
-├── site/                      # Evidence: páginas em SQL + Markdown → GitHub Pages
 ├── .env.example
 ├── ingestion/                 # Python: ONS S3 → bronze
 │   ├── datasets.yml           # lista de conjuntos, pastas, partição
 │   └── ingest.py
-├── spark/                     # PySpark: bronze → silver (Delta)
-│   └── jobs/
+├── spark/jobs/                # PySpark: bronze → silver (Delta)
+├── tests/                     # pytest das transformações (Spark local)
 ├── dbt/                       # dbt-duckdb: silver → gold
-│   ├── models/{staging,marts}/
+│   ├── models/{staging,core,marts}/
+│   ├── seeds/
 │   └── tests/
-├── airflow/
-│   └── dags/ons_lakehouse_daily.py
-├── notebooks/                 # exploração inicial dos dados
-└── .github/workflows/ci.yml   # lint (ruff, sqlfluff) + dbt build em amostra
+├── evidence/                  # site: páginas em SQL + Markdown → GitHub Pages
+├── airflow/dags/              # próxima etapa
+├── notebooks/                 # exploração dos dados
+└── .github/workflows/
+    ├── ci.yml                 # ruff + pytest + dbt parse
+    └── site.yml               # build e deploy do site
 ```
 
 ---
 
-## 8. Cronograma
+## 8. Cronograma (plano original)
 
 | Semana | Entrega técnica | Post |
 |---|---|---|
@@ -183,13 +187,13 @@ ons-energy-lakehouse/
 - [ ] Repositório público com README claro e diagrama.
 - [ ] `docker compose up` sobe tudo e o pipeline roda de ponta a ponta.
 - [ ] Backfill abr/2024 → hoje concluído; incremental diário funcionando.
-- [ ] Testes de qualidade passando no CI.
+- [ ] Testes de qualidade passando no CI (pytest e validação do dbt já rodam; o `dbt build` depende do MinIO e roda localmente).
 - [x] Site público no Evidence (GitHub Pages), com uma página por pergunta de negócio.
 - [ ] Seção **Projects** adicionada nos currículos PT/EN e no LinkedIn.
 
-## 10. Próximos passos imediatos
+## 10. Próximos passos
 
-1. Criar o repositório Git (`ons-energy-lakehouse`) no GitHub.
-2. Subir `docker-compose.yml` com MinIO + Spark + Airflow + Metabase.
-3. Notebook de exploração: baixar 1 mês de cada conjunto e documentar o schema.
-4. Escrever o post #1 (pesquisa) e o gráfico.
+1. Orquestração com Airflow: DAG `ons_lakehouse_daily` (seção 6).
+2. Constrained-off solar pelo mesmo caminho do eólico (D20).
+3. Reservatórios (EAR) e custo marginal (CMO) para a pergunta 3.
+4. Fase 2: o mesmo pipeline no Databricks.

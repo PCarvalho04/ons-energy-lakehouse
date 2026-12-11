@@ -281,7 +281,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 **Verificação:** `infra/testar_permissoes.py` tenta cada operação com cada usuário contra o MinIO real e compara com a matriz acima. Ele também confirma que sobrescrever na bronze guarda a versão anterior. Primeira execução: 19 de 19 conforme a política. Depois, o pipeline inteiro rodou com os usuários novos: a ingestão copiou 44 MB (nov e dez/2026 novos, out/2026 reescrito) e a silver incremental (D13) processou só os 3 meses que mudaram.
 
-**Fora das políticas:** os labs de estudo em `privado/` usam o administrador de forma explícita, porque escrevem no bucket `lab`, que o Terraform não gerencia. O notebook de exploração `02-silver` também usa o administrador. Na gold, a leitura da silver pelo dbt deve ganhar um usuário só de leitura.
+**Fora das políticas:** experimentos locais fora do repositório usam o administrador de forma explícita, porque escrevem num bucket que o Terraform não gerencia. A leitura da silver pelo dbt, pelo notebook `02-silver` e pelo site usa o usuário só de leitura (`ons-leitura`).
 
 **Na AWS:** o equivalente são **IAM roles** em vez de usuários com chave: a Lambda de ingestão e o job Glue assumem cada um a sua role, com credenciais temporárias, e não existe senha para vazar.
 
@@ -419,7 +419,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 - O tema segue o design: cores fixas por fonte, por motivo de corte, por subsistema e por ano, nos modos claro e escuro, com a fonte IBM Plex.
 - `seeds/fontes.csv` ganhou a coluna `categoria`, com as 6 categorias de cor fixa do site: a biomassa sai do grupo "Térmica" e as demais térmicas viram "Térmica não renovável". Isso soma 2 testes, e o total passa de 71 para 73.
 - Primeira entrega: home e página de curtailment. Depois vieram matriz e demanda.
-- A página de demanda cruza a carga com o corte por dia da semana. Para isso, entrou o `mart_curtailment_diario` (dia × subsistema × motivo, ~7 mil linhas), e o dbt passou a 77 testes. O cruzamento confirma a hipótese do design: aos domingos, ~20% do potencial eólico é cortado por motivo energético, contra ~6% nos dias úteis.
+- A página de demanda cruza a carga com o corte por dia da semana. Para isso, entrou o `mart_curtailment_diario` (dia × subsistema × motivo, ~7 mil linhas), e o dbt passou a 57 testes (77 nós no `dbt build`, contando modelos e seeds). O cruzamento confirma a hipótese do design: aos domingos, ~20% do potencial eólico é cortado por motivo energético, contra ~6% nos dias úteis.
 
 **Limitações conhecidas (o Legacy Evidence não tem i18n)**
 - Números: a formatação é en-US. KPIs e textos em GWh usam strings já formatadas em pt-BR no SQL (`24.528`). Gráficos e tabelas usam inteiros sem separador de milhar, para não ficar "24,528", que em português se lê como decimal.
@@ -457,7 +457,7 @@ A comparação abr × mai/2026 por modalidade confirma: TIPO III tinha 100% de z
 
 ## Em aberto
 
-- [ ] **Setup do Airflow:** compose oficial com `LocalExecutor` ou `airflow standalone`. Decidir na semana 8, quando o Airflow entrar.
+- [ ] **Orquestração com Airflow (próxima etapa):** hoje as etapas rodam em sequência pela linha de comando (README). Falta escolher entre o compose oficial com `LocalExecutor` e o `airflow standalone`, e escrever a DAG `ons_lakehouse_daily` (seção 6 do `03-projeto.md`).
 - [x] **Fórmula de energia cortada:** validada contra a GNRa oficial (D20).
 - [x] **Publicar o site:** repositório público e Pages ativado em 08/12/2026. O workflow `.github/workflows/site.yml` valida o build em PR e publica em push no `main`: [pcarvalho04.github.io/ons-energy-lakehouse](https://pcarvalho04.github.io/ons-energy-lakehouse/).
 - [ ] **"Outras Multi-Combustível" das Pequenas Usinas (Tipo III):** ~13 TWh/ano (~2,5% da geração), agregado por estado e sem detalhe do combustível, classificado como não renovável. Se parte for biomassa, a parcela renovável real é maior. A metodologia do site registra a limitação. A geração distribuída (Pequenas Usinas MMGD, ~59 TWh de solar em 2025) já está incluída na solar.
