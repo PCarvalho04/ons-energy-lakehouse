@@ -139,7 +139,7 @@ Quando o consumo cai, a energia sobra.
 
 1. **Ingestão:** um script Python baixa, de forma incremental, os arquivos Parquet que o ONS publica num bucket S3 público e guarda o dado bruto na camada bronze (MinIO, compatível com S3).
 2. **Tratamento:** jobs PySpark limpam e padronizam o dado em tabelas Delta Lake na camada silver, processando só os meses novos ou alterados.
-3. **Modelagem:** o dbt, sobre o DuckDB, monta um star schema e as tabelas de cada página na camada gold, com 77 testes de qualidade. A energia cortada reproduz a apuração oficial do ONS.
+3. **Modelagem:** o dbt, sobre o DuckDB, monta um star schema e as tabelas de cada página na camada gold, com 57 testes de qualidade. A energia cortada reproduz a apuração oficial do ONS.
 4. **Infraestrutura:** os buckets e os usuários com permissão mínima são criados com Terraform.
 5. **Site:** páginas em Markdown e SQL no Evidence, compiladas num site estático e publicadas no GitHub Pages pelo GitHub Actions.
 
