@@ -19,8 +19,20 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.7",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["spark/jobs"]
+
+[tool.ruff]
+line-length = 120
+src = [".", "spark/jobs"]  # os jobs são importados pelos testes (pythonpath do pytest)
+extend-exclude = ["evidence/node_modules", "privado"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["E501"]  # SQL longo dentro das células
